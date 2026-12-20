@@ -41,7 +41,6 @@ logger = logging.getLogger("scenario_generation.scenario_sampling")
 
 
 class HierarchicalScenarioNode(MCTSNode, ABC):
-    # MCTSNode functions
     @property
     def is_terminal(self):
         """Only lowest-hierarchy node can be terminal"""
@@ -51,7 +50,6 @@ class HierarchicalScenarioNode(MCTSNode, ABC):
         """Only lowest-hierarchy node has non-zero implemented"""
         return 0
 
-    # other functions
     hierarchy: float = None
     _node_counter: int = 0
     equal_hierarchy = False
@@ -317,7 +315,6 @@ class TemplateNode(HierarchicalScenarioNode):
         return list(self.scene_durations.values())
 
     def simulate(self, mcts: MCTS, return_level=None) -> Tuple[MCTSNode, List[MCTSNode]]:
-        # mcts.log.warning(f"leaf.simulate {self.__class__.__name__}")
         node = self
         extended_path = []
         while type(node) == TemplateNode:
@@ -346,12 +343,8 @@ class TemplateNode(HierarchicalScenarioNode):
         if type(value) == tuple:
             sampling_orders = self.find_children()
             sampling_order = sampling_orders[np.random.randint(0, len(sampling_orders))]
-            # sampling_order = [1,3,2] # TODO: FIX!!
-            # warnings.warn('fixed order!!')
             return SamplingOrderNode.init_from_template_node(sampling_order, self)
         elif type(value) == int:
-            # feasible_interval = self.find_children()
-            # t_branch = self.con_sys.conf.scene_duration_sampler(feasible_interval.start, feasible_interval.end)
             return TemplateNode._branch_new_scene(self, t_branch=value)
         else:
             raise ValueError(f"no child for type {type(value)}")
@@ -513,17 +506,11 @@ class TemplateNode(HierarchicalScenarioNode):
         else:
             n_steps = n_steps_max
 
-        # print(node_id, self.node_id)
         for t in range(initial_t, initial_t + n_steps):
             next_t = t + 1
             if scene_id_prop is None:
                 scene_id_prop = self.scene_id_trace[t]
 
-            # if scene_id_prop != self.scene_id_trace[t]:
-            #     break
-            # # branch off new node
-            # t_node = TemplateNode._branch_new_scene(self, t_branch=t + 1)
-            # # self.add_template_node(t_node)
             scene_prop_feasible, self.scene_trans_feasible[t], tmp_reachset_prop = \
                 self._propagate_reachsets_once(initial_t=t,
                                                scene_id_prop=scene_id_prop,
@@ -534,39 +521,25 @@ class TemplateNode(HierarchicalScenarioNode):
 
             self.add_time_step(next_t, scene_id_prop, tmp_reachset_prop)
             if self.time_max == self.con_sys.conf.t_f:
-                # n_verts = np.sum(r.poly_reach.n_vertices() for tt, r_a in self.reachsets.items() for r in r_a.values() if t!= self.time_max)
                 if (self.con_sys.conf.max_vertices, self.con_sys.conf.min_vertices) != (None, None):
                     self.simplify_reachset_vertices(self.time_max,
                                                     self.con_sys.conf.max_vertices,
                                                     self.con_sys.conf.min_vertices,
                                                     self.con_sys.conf.max_delta_dist)
                 self.backpropagate_reachsets(simplify=True)
-                # n_verts_after = np.sum(
-                #     r.poly_reach.n_vertices() for tt, r_a in self.reachsets.items() for r in r_a.values() if
-                #     t != self.time_max)
-                # print("BEF/AFT:", n_verts, n_verts_after)
 
     """reachability analysis"""
 
     def simplify_reachset_vertices(self, t, max_vertices, min_vertices=3, max_delta_dist=0.03):
         return
         for a, reachset in self.reachsets[t].items():
-            # print("N_VERT_BEFORE", reachset.poly_reach.n_vertices())
-            # plt.figure()
-            # draw_polyh(reachset)
             reachset.poly_reach.simplify(max_delta_dist, max_vertices, min_vertices)
-            # draw_polyh(reachset, ls='--', draw_vertices=False, c="r")
-            # print("N_VERT_AFTER", reachset.poly_reach.n_vertices())
-            # plt.draw()
-            # plt.show(block=True)
-            # print("----")
 
     def _propagate_reachsets_once(self, initial_t: int,
                                   scene_id_prop: int,
                                   scene_trans_check: Union[None, Iterable[int]] = None) \
             -> Tuple[bool, Set[int], Dict[int, ReachIntCC]]:
 
-        # scene_id_tmp = scenario_node.scene_id_trace[initial_t]
         # propagate current reachset
         tmp_reachset_prop = dict()
         for actor_id, reachset_a in self.reachsets[initial_t].items():
@@ -586,7 +559,6 @@ class TemplateNode(HierarchicalScenarioNode):
                                                                                scene_id=scene_id_next)
                 if feasible:
                     scene_trans_feasible.add(scene_id_next)
-                    # reachsets_prop[]
 
         for actor_id in tmp_reachset_prop:
             # consider constant intervals
@@ -606,48 +578,6 @@ class TemplateNode(HierarchicalScenarioNode):
             scene_trans_feasible.add(scene_id_prop)
 
         return scene_id_prop_feasible, scene_trans_feasible, tmp_reachset_prop
-
-    # def find_children(self,
-    #                   t_dist: str = "uniform",
-    #                   num_samples: int = 1):
-    #     scene_sequence = self.node_u.scene_sequence
-    #     if self.current_scene == scene_sequence[0]:
-    #         s0 = scene_sequence[0]
-    #         s_id_trans = (scene_sequence[1])
-    #         # for t_node in self.scene_sequence2template_nodes[(s0,)]:
-    #         self._propagate_reachsets(scene_id_prop=s0, scene_ids_trans_check={s_id_trans})
-    #
-    #     for i_s, s_id in enumerate(scene_sequence[:-1]):
-    #         sq_tmp = tuple(scene_sequence[:i_s + 1])
-    #         s_id_prop = scene_sequence[i_s + 1]
-    #         s_id_trans = {scene_sequence[i_s + 2]} if i_s < len(scene_sequence) - 2 else None
-    #         # s_id_trans = scene_sequence[i_s + 2] if i_s < len(scene_sequence) - 2 else None
-    #         # template_nodes = self.scene_sequence2template_nodes[sq_tmp]
-    #         del_nodes = []
-    #         for t_node in template_nodes:
-    #             # in each iteration, select transition time to next scene and propagation from there
-    #             trans_interval = t_node.trans_interval(s_id_prop)
-    #             trans_interval = self._correct_interval(trans_interval, scene_sequence, t_node)
-    #             if trans_interval is None:
-    #                 del_nodes.append(t_node)
-    #                 continue
-    #             for i_sample in range(num_samples):
-    #                 if trans_interval.start != trans_interval.end:
-    #                     if t_dist == "uniform":
-    #                         t_branch = np.random.randint(trans_interval.start, trans_interval.end)
-    #                     else:
-    #                         raise NotImplementedError
-    #                 else:
-    #                     t_branch = trans_interval.start
-    #
-    #                 self._propagate_reachsets(t_node.node_id, scene_ids_trans_check=s_id_trans,
-    #                                           consider_scene_max_time=True if s_id_trans is not None else False)
-    #
-    #         for t_node in reversed(del_nodes):
-    #             del t_node
-    #
-    #     self.backpropagate_reachsets()
-    #     return self.scene_sequence2template_nodes[scene_sequence]
 
     def backpropagate_reachsets(self, init_t: int = None, simplify=False):
         if init_t is None:
@@ -684,16 +614,12 @@ class SamplingOrderNode(HierarchicalScenarioNode):
     """MCTS functions"""
 
     def simulate(self, mcts, return_level=None) -> MCTSNode:
-        # try:
-        # logger.warning(f"leaf.simulate {self.__class__.__name__}")
         children = self.find_children()
         child = self.create_child_from_value(random.uniform(children.start, children.end))
         if child.return_level_reached(return_level):
             return child
         else:
             return child.simulate(mcts, return_level)
-        # except TemplateComplianceError:
-        #     return self
 
     def reward(self):
         """in case the first child is already not template compliant"""
@@ -783,13 +709,11 @@ class LongitudinalNode(HierarchicalScenarioNode):
                                                           self.con_sys.conf.sampling_direction)
             # special cases for initial time step:
             elif np.isnan(self.x_tmp[0, 0]):
-                # tag = "pos"
                 lb = self.reachsets[self.time_fixed + 1][self.current_actor] \
                     .min_x
                 ub = self.reachsets[self.time_fixed + 1][self.current_actor] \
                     .max_x
             elif np.isnan(self.x_tmp[0, 1]):
-                # tag = "vel"
                 lb, ub = self.reachsets[self.time_fixed + 1][self.current_actor] \
                     .poly_reach.get_y_bounds_at_x(self.x_tmp[0, 0])
                 if ub is None:
@@ -825,7 +749,6 @@ class LongitudinalNode(HierarchicalScenarioNode):
             # special cases for initial time step:
             elif np.isnan(self.x_tmp[0, 0]):
                 logger.info("np.isnan(self.x_tmp[0, 0])")
-                # tag = "pos"
                 lb = self.reachsets[self.time_fixed + 1][self.current_actor] \
                     .min_x
                 ub = self.reachsets[self.time_fixed + 1][self.current_actor] \
@@ -836,7 +759,6 @@ class LongitudinalNode(HierarchicalScenarioNode):
                 logger.info(f"self.time_fixed + 1:{self.time_fixed + 1}")
                 logger.info(f"reachset x bounds: {self.reachsets[self.time_fixed + 1][self.current_actor].min_max_x}")
                 logger.info(f"reachset y bounds: {self.reachsets[self.time_fixed + 1][self.current_actor].min_max_y}")
-                # tag = "vel"
                 lb, ub = self.reachsets[self.time_fixed + 1][self.current_actor] \
                     .poly_reach.get_y_bounds_at_x(self.x_tmp[0, 0])
             else:
@@ -895,8 +817,6 @@ class LongitudinalNode(HierarchicalScenarioNode):
                     continue
                 break
             self.con_sys.conf.use_ego_planner = True
-        # else:
-        #     logger.info("use stored lat traj")
 
         if self.time_fixed == 0:
             self.trajectories.set_value(0.0, self.current_actor, ST.lon_a, 0)
@@ -954,35 +874,6 @@ class LongitudinalNode(HierarchicalScenarioNode):
                 )
             raise err
 
-        # if t0>=30:
-        #     scenario = self.get_cr_scenario()
-        #     logger.info(
-        #         f"write failure video to {self.con_sys.conf.failure_vid_path}")
-        #     MPRenderer().create_video(
-        #         [scenario],
-        #         file_path=os.path.join(self.con_sys.conf.failure_vid_path,
-        #                                f"fail_t{t0}_{random.randint(0, 100000)}.mp4"),
-        #         delta_time_steps=2,
-        #         dt=100,
-        #         draw_params={"axis_visible": False,
-        #                      "dynamic_obstacle": {"draw_icon": True, "show_label": True, "draw_shape": False}}
-        #     )
-        # finally:
-        #     raise
-        # if debug_plotting and t0 >= 15 and self.time_fixed > 30:
-        #     print("PLOTTS")
-        #     scenario = self.get_cr_scenario()
-        #     rnd = MPRenderer().create_video([scenario],
-        #                                     delta_time_steps=2,
-        #                                     dt=100,
-        #                                     draw_params={"axis_visible": False,
-        #                                             "dynamic_obstacle": {"draw_icon": True,"show_label":True,"draw_shape":False}}
-        #                                     )
-        # vis_scenarios([scenario], t0, loops=3, dt_frame=70, frame_steps=1,
-        #               title="EGO PLANNER FAILURE!", trajs={})
-        # else:
-        #     raise EgoPlannerNotFoundError(f"failed already at step {t0}")
-        # raise EgoPlannerNotFoundError
         if self.con_sys.conf.debug_videos_planning_cycles is True:
             PlannerResult(self, self.ego_planner).visualize_planning_cycle(self.time_fixed, plan=False)
 
@@ -1000,16 +891,6 @@ class LongitudinalNode(HierarchicalScenarioNode):
             -> Union["LongitudinalNode", "ConcretizedNode"]:
         if children is None:
             children = self.find_children()
-
-        # if type(children) is Interval and (children.start is None or children.end is None):
-        #     # fix numerical issues
-        #     buffer = self.x_tmp[0, 0]
-        #     self.x_tmp[0, 0] = self.x_tmp[0, 0]
-        #     children = self.find_children()
-        #     if type(children) is Interval and children.start is None or children.end is None:
-        #         self.x_tmp[0, 0] = buffer
-        #         if type(children) is Interval and children.start is None or children.end is None:
-        #             raise TemplateComplianceError
 
         if type(children) is Interval:
             value = self.con_sys.conf.long_sampler(children.start, children.end)
@@ -1115,7 +996,6 @@ class LongitudinalNode(HierarchicalScenarioNode):
 
     def set_state(self, input: float, state: Union[None, np.ndarray]):
         self.latest_input = input
-        # self._time_fixed += 1
         if state is None:
             if self._time_fixed >= 0:
                 self.x_tmp[:] = \
@@ -1123,8 +1003,6 @@ class LongitudinalNode(HierarchicalScenarioNode):
                         self.trajectories.get_value(self.current_actor, self.time_fixed, ST.lon_s),
                         self.trajectories.get_value(self.current_actor, self.time_fixed, ST.lon_v),
                         a=input)
-                # self.reachsets[self.time_fixed][self.current_actor].set_point_with_tol(self.x_tmp[self.time_fixed, 0],
-                #                                                                       self.x_tmp[self.time_fixed, 1])
             # at initial time step, we need to sample position and velocity differently:
             elif np.isnan(self.x_tmp[0, 0]):
                 self.x_tmp[0, 0] = input
@@ -1136,7 +1014,6 @@ class LongitudinalNode(HierarchicalScenarioNode):
         else:
             self.x_tmp[:] = state
 
-        # print("sampled state:",self.x_tmp[:])
         if self._time_fixed >= 0:
             self.set_input(input, self.time_fixed)
 
@@ -1148,14 +1025,6 @@ class LongitudinalNode(HierarchicalScenarioNode):
         else:
             raise NotImplementedError("?")
         # TODO: handle apply non-reversing properly
-        # feasible = self.con_sys.apply_constraints(reachsets=self.reachsets[self.time_fixed],
-        #                                                           scene_id=self.scene_id_trace[self.time_fixed],
-        #                                                           ctype=[
-        #                                                               ConstraintTypeExt.LONGITUDINAL_CURVILINEAR_POSITION,
-        #                                                               ConstraintTypeExt.LONGITUDINAL_CURVILINEAR_VELOCITY],
-        #                                                           dbg_plot=False)
-        # if not feasible:
-        #     raise FeasibilityError
         if self.time_fixed != -1 and np.random.uniform(0, 1) > 0.3:
             t_end = min(self.time_fixed + 15, self.con_sys.conf.t_f)
         else:
@@ -1166,7 +1035,6 @@ class LongitudinalNode(HierarchicalScenarioNode):
         if self.con_sys.conf.sampling_direction == SamplingDirection.FORWARD:
             self.repropagate_all(t_begin, t_end)
             self.backpropagate_all(t_begin, t_end)
-            # self.repropagate_all(t_begin, t_end)
         else:
             self.backpropagate_all(t_begin, t_end - 1)
             self.repropagate_all(t_begin, t_end)
@@ -1174,13 +1042,9 @@ class LongitudinalNode(HierarchicalScenarioNode):
         self.trajectories.set_values(self.x_tmp, self.current_actor, (ST.lon_s, ST.lon_v), time=self.time_fixed + 1)
         self.current_actor, self._time_fixed = self._next_actor()
 
-        # if self.time_fixed == self.con_sys.conf.t_f:
-        #     self._time_fixed = -1
-        #     self._reset_x_tmp()
-
     def repropagate_all(self, t_0, t_f):
         for t in range(t_0, t_f):
-            feasible = self.con_sys.apply_constraints(self.reachsets[t],  # tt +1
+            feasible = self.con_sys.apply_constraints(self.reachsets[t],
                                                       self.scene_id_trace[t],
                                                       frozenset({ConstraintTypeExt.LONGITUDINAL_CURVILINEAR_POSITION,
                                                                  ConstraintTypeExt.LONGITUDINAL_CURVILINEAR_VELOCITY}),
@@ -1209,7 +1073,7 @@ class LongitudinalNode(HierarchicalScenarioNode):
                         warning(f"Reprop not feasible at tt {t}, actor {a_tmp} for t {t}!")
                     raise FeasibilityError(f"Re-prop not feasible at tt {t}, t {t}, actor {a_tmp}!")
 
-        feasible = self.con_sys.apply_constraints(self.reachsets[t + 1],  # tt +1
+        feasible = self.con_sys.apply_constraints(self.reachsets[t + 1],
                                                   self.scene_id_trace[t],
                                                   frozenset({ConstraintTypeExt.LONGITUDINAL_CURVILINEAR_POSITION,
                                                              ConstraintTypeExt.LONGITUDINAL_CURVILINEAR_VELOCITY}),
@@ -1229,14 +1093,6 @@ class LongitudinalNode(HierarchicalScenarioNode):
                     logger.info(f"Backprop not feasible at tt {t}, actor {a_tmp} for t {t}!")
                     raise FeasibilityError(f"Back-prop not feasible at tt {t}, t {t}, actor {a_tmp}!")
 
-        # TODO: might be required again, but seems like having no benefit + expensive
-        # feasible = self.con_sys.apply_constraints(self.reachsets[t],  # tt +1
-        #                                           self.scene_id_trace[t],
-        #                                           {ConstraintTypeExt.LONGITUDINAL_CURVILINEAR_POSITION,
-        #                                            ConstraintTypeExt.LONGITUDINAL_CURVILINEAR_VELOCITY}),
-        #                                           reachsets_prev=self.reachsets[
-        #                                               t] if t in self.reachsets else None,
-        #                                           dbg_plot=True)
         if not feasible:
             logger.info(f"Backprop not feasible at tt {t}, actor or t {t}!")
             raise FeasibilityError(f"Back-prop not feasible at tt {t}, t {t}!")
@@ -1250,9 +1106,7 @@ class LongitudinalNode(HierarchicalScenarioNode):
                  acceleration: float = None
                  ):
         self.equal_hierarchy = True if type(node_u) == LongitudinalNode else False
-        # START debug utils
         self._actor_colors = None
-        # END debug utils
         self._is_terminal = False
         super(LongitudinalNode, self).__init__(node_u=node_u, nodes_l=nodes_l, node_id=node_id)
         self.current_actor = None
@@ -1290,11 +1144,9 @@ class LongitudinalNode(HierarchicalScenarioNode):
         else:
             self.trajectories = deepcopy(trajectories)
 
-        # reachsets[times_step][actor_id] = reachset
+        # reachsets[time_step][actor_id] = reachset
         self.reachsets: Dict[int, Dict[int, ReachIntCC]] = deepcopy(node_u.reachsets)
         self.lon_acceleration: Dict[int, Dict[int, float]] = defaultdict(dict)
-
-        # self.reachsets_presampling: Dict[int, Dict[int, ReachIntCC]] = defaultdict(dict)
 
         if acceleration is not None:
             self.set_state(acceleration, next_state)
@@ -1314,7 +1166,6 @@ class LongitudinalNode(HierarchicalScenarioNode):
                    acceleration=acceleration)
 
     def simulate(self, mcts: Optional[MCTS], return_level=None):
-        # node = mcts.get_random_child(self)
         logger.debug(f"leaf.simulate {self.__class__.__name__}")
         tmp: Union[LongitudinalNode, ConcretizedNode, None] = self.find_random_child()
         if tmp is None:
@@ -1340,13 +1191,11 @@ class LongitudinalNode(HierarchicalScenarioNode):
                     except TemplateComplianceError:
                         tmp._is_terminal = True
                         mcts.log.info(f"node {tmp.node_id} not compliant at t {tmp.time_fixed}")
-                        # raise TemplateComplianceError
                         return tmp
                     except EgoPlannerNotFoundError:
                         tmp._is_terminal = True
                         tmp.is_falsifying = False
                         mcts.log.info(f"Planner failure found {tmp.node_id} at t {tmp.time_fixed}")
-                        # raise TemplateComplianceError
                         return tmp
                 elif type(children) is not str:
                     logger. \
@@ -1527,9 +1376,6 @@ class LongitudinalNode(HierarchicalScenarioNode):
                            zorder=20)
             except:
                 df = 0
-            # if show_reachsets == "template" and type(node) == LongitudinalNode:
-            #     self.plot_reachsets_pos(t, t + 1, node.node_u.node_id, actor_ids=a, figure=ax,
-            #                             plot_next_feasibility=False)
             if show_reachsets == "presample_reachset" and type(self) == LongitudinalNode:
                 presample_reachset = self.reachsets_presampling[t][actor_id]
                 ax.plot([presample_reachset.min_x, presample_reachset.max_x],
@@ -1550,10 +1396,6 @@ class LongitudinalNode(HierarchicalScenarioNode):
         if self._actor_colors is None:
             colors = ["#dc2a2a", "#0051b6", "#1d8a0b", "#c4890b"]
             self._actor_colors = {a: colors[i_a] for i_a, a in enumerate(self.node_init.node_u.sampling_order)}
-            # USING colormap
-            # cmap = cm.get_cmap('brg')
-            # n_a = len(self.node_init.node_u.sampling_order)
-            # self._actor_colors = {a: cmap(i_a / n_a) for i_a, a in enumerate(self.node_init.node_u.sampling_order)}
         return self._actor_colors
 
     def __str__(self):
@@ -1663,26 +1505,6 @@ class ConcretizedNode(HierarchicalScenarioNode):
             mcts.log.info(f"LongitudinalNode: node {self.node_id} actually compliant. t={self.node_u.time_fixed}, "
                           f"falsifying={self.is_falsifying}")
 
-        # scenario = self.get_cr_scenario()
-        # rnd = MPRenderer().create_video([scenario],
-        #                                                        f"fail_t_{random.randint(0, 100000)}.mp4"),
-        #                                 delta_time_steps=2,
-        #                                 dt=100,
-        #                                 draw_params={"axis_visible": False,
-        #                                              "dynamic_obstacle": {"draw_icon": True, "show_label": True,
-        #                                                                   "draw_shape": False}}
-        #                                 )
-        # self._backprogate_lateral_trajectory()
-        # self._backprogate_lateral_trajectory()
-        # import dill as pickle
-        # with open(os.path.join(os.path.dirname(__file__), "../../test/planner_ressources/node_for_planner_testing.p"),
-        #           "wb") as f:
-        #     self.node_u.con_sys.scenario_template.lane_section_network = None
-        #     self.node_u.con_sys.scenario_template._reference_paths = {}
-        #     self.node_u.ego_planner._co = None
-        #     self.node_u.con_sys.conf.ego_vehicle_planner._co = None
-        #     pickle.dump(self, f)
-        # raise ValueError
         return self
 
     def _create_lateral_constraints(self) -> Dict[int, Constraints]:
@@ -1704,8 +1526,6 @@ class ConcretizedNode(HierarchicalScenarioNode):
                     get_reference_path(actor_id, self.node_u.sequence_node.scene_sequence)
                 target_lane_id = con_sys.scenario_template.get_target_lane(actor_id, scene_id)
                 target_lane = con_sys.scenario_template.lane_section_network.get_lane(target_lane_id)
-                # boundary_r, boundary_l = con_sys.scenario_template. \
-                #     lane_section_network.sections[target_lane_id.section].boundaries
                 left_lane, right_lane = con_sys.scenario_template.get_boundary_lane_ids(scene_id, actor_id)
                 d_target.append(ref_path.compute_lateral_offset_of_lane(target_lane_id, traj_lon[t_start:t_end, 0],
                                                                         border_type="center"))
@@ -1744,7 +1564,6 @@ class ConcretizedNode(HierarchicalScenarioNode):
         for actor_id in con_sys.actors:
             if con_sys.conf.use_ego_planner and actor_id == con_sys.scenario_template.ego_actors:
                 continue
-            # print(actor_id)
             con_sys.conf.lateral_sampler.solve_with_trajdata(self.trajectories, actor_id,
                                                              constraints=lateral_constraints[actor_id],
                                                              params=con_sys.conf)
@@ -1752,17 +1571,8 @@ class ConcretizedNode(HierarchicalScenarioNode):
         self._backprogate_lateral_trajectory()
 
     def _backprogate_lateral_trajectory(self):
-        # if self.node_u.con_sys.conf.use_ego_planner is False and self.node_u.lateral_trajectory is None:
         self.node_u.lateral_trajectory = TrajData.copy_from_slots(
             self.trajectories, TrajSlotType.CURVILINEAR_LAT_ACC, with_ego=True)
-        # if self.node_u.lateral_trajectory is not None:
-        #     self.node_u.lateral_trajectory.update_trajectory_with_traj_data(self.trajectories, (ST.lat_d, ST.lat_v),
-        #                                                                     with_ego=False)
-        #     print("REUSE trjadta!!", self.node_u.node_init.node_id)
-        # else:
-        #     # print("SET trjadta!!", self.node_u.node_init.node_id)
-        #     self.node_u.lateral_trajectory =\
-        #         TrajData.copy_from_slots(self.trajectories, TrajSlotType.CURVILINEAR_LAT, with_ego=False)
 
     def get_cr_scenario(self) -> Scenario:
         """:returns scenario in CommonRoad format"""
@@ -1773,16 +1583,11 @@ class ConcretizedNode(HierarchicalScenarioNode):
         for a, actor in st.actors.items():
             pos_curv = np.zeros([self.node_u.time_max + 1, 2])
             v_tmp = np.empty([self.node_u.time_max + 1])
-            # a_tmp = np.zeros([self.time_max + 1])
             pos_curv[:, 1] = self.trajectories.get_actor_view(actor_id=a, slots=(ST.lat_d,)).flatten()
             for t, rs_tmp in self.node_u.reachsets.items():
                 if rs_tmp[a].is_singular:
                     pos_curv[t, 0] = rs_tmp[a].min_x
                     v_tmp[t] = rs_tmp[a].min_y
-                    # try:
-                    #     a_tmp[t] = self.acceleration[t][a]
-                    # except KeyError:
-                    #     pp=0
                 else:
                     pos_curv[t, 0] = rs_tmp[a].int_x
                     v_tmp[t] = (rs_tmp[a].int_y.start + rs_tmp[a].int_y.end) / 2
@@ -1793,7 +1598,7 @@ class ConcretizedNode(HierarchicalScenarioNode):
             state_list = []
             for tt, pos in enumerate(pos_cart):
                 state_list.append(State(
-                    **{'position': pos, 'orientation': ori[tt],  # 'acceleration': a_tmp[tt],
+                    **{'position': pos, 'orientation': ori[tt],
                        'time_step': tt, 'velocity': v_tmp[tt]}))
             traj = Trajectory(initial_time_step=state_list[1].time_step, state_list=state_list[1:])
 

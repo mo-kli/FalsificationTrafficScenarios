@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+ width="850" height="624" viewBox="0 0 850 624" role="img">
+<title>Four scenes of the evasive cut-in specification</title>
+<rect width="850" height="624" fill="white"/>
+<g font-family="Times New Roman, Liberation Serif, serif" font-size="21" fill="black">
+<defs>
+<g id="road">
+  <path d="M25 -30H825V30H25" fill="#ccc"/>
+  <path d="M25 -30H825M25 30H825" stroke="#969696" stroke-width="2"/>
+  <path d="M25 0H825" stroke="white" stroke-width="2" stroke-dasharray="31 19"/>
+</g>
+<g id="car" stroke="#282828">
+  <rect x="-24" y="-9" width="48" height="18" rx="5"/>
+  <path d="M-17 -8L-11 -7V7L-17 8Z M6 -7L13 -8Q17 0 13 8L6 7Z" fill="#242424"/>
+  <path d="M-10 -8H6M-10 8H6" stroke-width="2.5"/>
+  <path d="M22 -6V-3M22 3V6" stroke="#fff4cc" stroke-width="2"/>
+</g>
+<marker id="tip" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+  <path d="M0 0L8 3L0 6L2 3Z"/>
+</marker>
+</defs>
+<rect x="639" y="6" width="186" height="42" rx="5" stroke="#888" stroke-width="2" fill="#f3f3f3"/>
+<use xlink:href="#car" x="677" y="27" fill="#df0909"/>
+<text x="716" y="34">ego vehicle</text>
+<g transform="translate(0 82)">
+<use xlink:href="#road"/>
+<use xlink:href="#car" transform="translate(79 15) rotate(0)" fill="#df0909"/>
+<use xlink:href="#car" transform="translate(252 -15) rotate(0)" fill="#004595"/>
+<use xlink:href="#car" transform="translate(523 -15) rotate(0)" fill="#dc9300"/>
+<path d="M107 15L224 -15" stroke="#111" stroke-width="2" marker-end="url(#tip)"/>
+<rect x="79" y="34" width="172" height="40" rx="6" fill="#f4f4f4" stroke="#888" stroke-width="2"/>
+<text x="165" y="61" text-anchor="middle"><tspan font-family="monospace" font-size="18">Behind</tspan>([10, 50])</text>
+<path d="M280 -15L495 -15" stroke="#111" stroke-width="2" marker-end="url(#tip)"/>
+<rect x="301" y="-74" width="172" height="40" rx="6" fill="#f4f4f4" stroke="#888" stroke-width="2"/>
+<text x="387" y="-47" text-anchor="middle"><tspan font-family="monospace" font-size="18">Behind</tspan>([20, 60])</text>
+</g>
+<g transform="translate(0 248)">
+<use xlink:href="#road"/>
+<use xlink:href="#car" transform="translate(172 10) rotate(-5)" fill="#df0909"/>
+<use xlink:href="#car" transform="translate(351 0) rotate(9)" fill="#004595"/>
+<use xlink:href="#car" transform="translate(534 -15) rotate(0)" fill="#dc9300"/>
+<path d="M200 10L323 0" stroke="#111" stroke-width="2" marker-end="url(#tip)"/>
+<rect x="175" y="34" width="172" height="40" rx="6" fill="#f4f4f4" stroke="#888" stroke-width="2"/>
+<text x="261" y="61" text-anchor="middle"><tspan font-family="monospace" font-size="18">Behind</tspan>([5, 30])</text>
+<path d="M186 -2 Q353 -48 513 -26" fill="none" stroke="#111" stroke-width="1.7" marker-end="url(#tip)"/>
+<rect x="267" y="-74" width="172" height="40" rx="6" fill="#f4f4f4" stroke="#888" stroke-width="2"/>
+<text x="353" y="-47" text-anchor="middle"><tspan font-family="monospace" font-size="18">Behind</tspan>([10, 50])</text>
+<path d="M379 0L506 -15" stroke="#111" stroke-width="2" marker-end="url(#tip)"/>
+<rect x="356" y="34" width="172" height="40" rx="6" fill="#f4f4f4" stroke="#888" stroke-width="2"/>
+<text x="442" y="61" text-anchor="middle"><tspan font-family="monospace" font-size="18">Behind</tspan>([0, 50])</text>
+</g>
+<g transform="translate(0 414)">
+<use xlink:href="#road"/>
+<use xlink:href="#car" transform="translate(430 -15) rotate(0)" fill="#df0909"/>
+<use xlink:href="#car" transform="translate(516 15) rotate(0)" fill="#004595"/>
+<use xlink:href="#car" transform="translate(632 -15) rotate(0)" fill="#dc9300"/>
+<path d="M458 -15L604 -15" stroke="#111" stroke-width="2" marker-end="url(#tip)"/>
+<rect x="445" y="-74" width="172" height="40" rx="6" fill="#f4f4f4" stroke="#888" stroke-width="2"/>
+<text x="531" y="-47" text-anchor="middle"><tspan font-family="monospace" font-size="18">Behind</tspan>([5, 30])</text>
+</g>
+<g transform="translate(0 580)">
+<use xlink:href="#road"/>
+<use xlink:href="#car" transform="translate(547 -15) rotate(0)" fill="#df0909"/>
+<use xlink:href="#car" transform="translate(664 15) rotate(0)" fill="#004595"/>
+<use xlink:href="#car" transform="translate(650 -15) rotate(0)" fill="#dc9300"/>
+<path d="M575 -15L622 -15" stroke="#111" stroke-width="2" marker-end="url(#tip)"/>
+<rect x="512" y="-74" width="172" height="40" rx="6" fill="#f4f4f4" stroke="#df0909" stroke-width="2"/>
+<text x="598" y="-47" text-anchor="middle"><tspan font-family="monospace" font-size="18">Behind</tspan>([-30, 10])</text>
+<text x="500" y="-47" text-anchor="end" fill="#df0909">failure</text>
+</g>
+
+</g>
+</svg>

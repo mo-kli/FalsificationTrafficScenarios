@@ -64,3 +64,56 @@ PYTHONPATH="$work/previous:$work/old" python benchmarks/time_kernels.py
 PYTHONPATH="$PWD:$work/new" python benchmarks/time_kernels.py
 python benchmarks/compare.py benchmarks/measurements/native-{previous,current}.json
 ```
+
+## Reactive planner and runtime breakdown
+
+The reference here is `5ec7cc2`. Replay of 13 calls from the first F rollout (seed 0) took a median 206.68 ms before and 113.57 ms after across nine warmed repeats per version on CPU 4. This is a **1.82× speedup** for prediction and planning together. [Replay timings](measurements/planner-replay.json) include all samples.
+
+The planner now evaluates time-based kinematics in C++17, reuses polynomial samples within each bundle, and avoids materializing CommonRoad trajectories when only the next state is needed. Prediction uses NumPy broadcasting. Collision checking and candidate sorting remain unchanged. The Python distance-based and visualization paths are in `reference_kinematics.py`.
+
+### Where the search spends time
+
+One instrumented F run per version on CPU 2, three root rollouts, seed 0, c = 1.5. Times use the innermost instrumented phase, so the wrapper excludes the planner it calls. Startup begins at script entry. The table excludes interpreter launch and instrument installation. See the raw [before](measurements/planner-before.json) and [after](measurements/planner-after.json) records.
+
+| Phase | Before (s) | After (s) | After share |
+|---|---:|---:|---:|
+| Imports and script startup | 1.930 | 2.190 | 18.8% |
+| Scenario and search setup | 0.145 | 0.195 | 1.7% |
+| OSQP solver generation and compilation | 3.835 | 4.090 | 35.1% |
+| Forward propagation and repropagation | 1.773 | 1.709 | 14.7% |
+| Backward propagation | 1.240 | 1.159 | 9.9% |
+| Other reachability work | 0.138 | 0.146 | 1.3% |
+| Constraints | 0.906 | 0.910 | 7.8% |
+| Reactive planner | 0.478 | 0.135 | 1.2% |
+| Prediction and planner wrapper | 0.163 | 0.181 | 1.5% |
+| MCTS bookkeeping | 0.007 | 0.008 | 0.1% |
+| Other node and simulation work | 0.894 | 0.935 | 8.0% |
+| **Total including startup** | **11.510** | **11.657** | **100%** |
+
+Setup and search alone took 9.580 → 9.467 s. Small timing differences in a single run can come from load and compiler variation. The planner replay is a better measure of planner speed. These samples do not predict the runtime of full trials.
+
+### Next performance experiments
+
+* **Long searches.** Forward and backward propagation total 2.87 s. Benchmark a native loop over adjacent time steps and actors to reduce boundary crossings. Preserve update order, early exits and clipping tolerances. The current polygon operations are already native.
+* **Constraints.** The shortest-path calculation is already C++. Profile packing bounds, polygon cropping and constructing Python intervals before moving more of that loop. Even halving this entire phase would save only about 0.46 s here.
+* **Short searches.** Reuse the generated OSQP solver only if matrix structure, settings, numerical initialization and binary compatibility can be verified. Test that independent trials start from the same solver state. This targets cold starts.
+* **Planner.** Batch coordinate conversion or collision-object construction if a planner-heavy workload warrants it. Retain the CommonRoad collision predicates and check the ranking of every feasible candidate. The measured MCTS bookkeeping cost gives little reason to port tree selection.
+
+### Repeat the planner comparison
+
+Use the current simulator installation, including the updated planner extension. The previous checkout needs the same public dependencies. The capture writes a local pickle. Load only cases you produced yourself.
+
+```bash
+work=$(mktemp -d)
+mkdir "$work/old"
+git archive 5ec7cc2 | tar -x -C "$work/old"
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 MPLBACKEND=Agg
+old="$work/old:$work/old/lib/reactive-planner"
+PYTHONPATH="$old" python benchmarks/replay_planner.py --capture --cases "$work/cases" --output "$work/reference.json" --repeats 9
+python benchmarks/replay_planner.py --cases "$work/cases" --compare "$work/reference.json" --output "$work/new.json" --repeats 9
+python benchmarks/test_kinematics.py
+PYTHONPATH="$old" python benchmarks/profile_runtime.py --output "$work/before.json"
+python benchmarks/profile_runtime.py --output "$work/after.json"
+```
+
+The replay checks feasible candidate ordering, choices, costs, next states and trajectory fields. Synthetic checks covered 1,200 candidates across speed, heading and bend variations. Geometry uses an absolute tolerance of 1e-10 with no relative tolerance. Detailed search traces matched the original release byte for byte for A (two rollouts) and F (three rollouts).

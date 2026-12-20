@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+ width="640" height="316" viewBox="0 0 640 316" role="img">
+<title>Time for thirteen planner calls per replay</title>
+<rect width="640" height="316" fill="white"/>
+<g font-family="Times New Roman, Liberation Serif, serif" font-size="21" fill="black">
+<g font-size="19">
+<rect x="84" y="38" width="528" height="218" fill="none" stroke="black"/>
+<text x="348" y="305" text-anchor="middle">Replay number</text>
+<text transform="translate(24 147) rotate(-90)" text-anchor="middle">Time [ms]</text>
+<path d="M78 256.0h6" stroke="black"/><text x="71" y="262.0" text-anchor="end">50</text>
+<path d="M78 201.5h6" stroke="black"/><text x="71" y="207.5" text-anchor="end">100</text>
+<path d="M78 147.0h6" stroke="black"/><text x="71" y="153.0" text-anchor="end">150</text>
+<path d="M78 92.5h6" stroke="black"/><text x="71" y="98.5" text-anchor="end">200</text>
+<path d="M78 37.99999999999997h6" stroke="black"/><text x="71" y="43.99999999999997" text-anchor="end">250</text>
+<path d="M108 256v6" stroke="black"/><text x="108" y="281" text-anchor="middle">1</text>
+<path d="M168 256v6" stroke="black"/><text x="168" y="281" text-anchor="middle">2</text>
+<path d="M228 256v6" stroke="black"/><text x="228" y="281" text-anchor="middle">3</text>
+<path d="M288 256v6" stroke="black"/><text x="288" y="281" text-anchor="middle">4</text>
+<path d="M348 256v6" stroke="black"/><text x="348" y="281" text-anchor="middle">5</text>
+<path d="M408 256v6" stroke="black"/><text x="408" y="281" text-anchor="middle">6</text>
+<path d="M468 256v6" stroke="black"/><text x="468" y="281" text-anchor="middle">7</text>
+<path d="M528 256v6" stroke="black"/><text x="528" y="281" text-anchor="middle">8</text>
+<path d="M588 256v6" stroke="black"/><text x="588" y="281" text-anchor="middle">9</text>
+<circle cx="117" cy="17" r="4.3" fill="#df0909"/><text x="131" y="23">Original</text>
+<circle cx="108" cy="111.19" r="4.3" fill="#df0909"/>
+<circle cx="168" cy="107.98" r="4.3" fill="#df0909"/>
+<circle cx="228" cy="85.22" r="4.3" fill="#df0909"/>
+<circle cx="288" cy="59.08" r="4.3" fill="#df0909"/>
+<circle cx="348" cy="89.83" r="4.3" fill="#df0909"/>
+<circle cx="408" cy="67.06" r="4.3" fill="#df0909"/>
+<circle cx="468" cy="52.88" r="4.3" fill="#df0909"/>
+<circle cx="528" cy="44.91" r="4.3" fill="#df0909"/>
+<circle cx="588" cy="106.15" r="4.3" fill="#df0909"/>
+<path d="M84 85.22H612" stroke="#df0909" stroke-width="1.5" stroke-dasharray="7 4"/>
+<rect x="276" y="13" width="8" height="8" fill="#004595"/><text x="294" y="23">Optimized</text>
+<rect x="104" y="172.11" width="8" height="8" fill="#004595"/>
+<rect x="164" y="148.86" width="8" height="8" fill="#004595"/>
+<rect x="224" y="189.99" width="8" height="8" fill="#004595"/>
+<rect x="284" y="182.71" width="8" height="8" fill="#004595"/>
+<rect x="344" y="133.94" width="8" height="8" fill="#004595"/>
+<rect x="404" y="180.43" width="8" height="8" fill="#004595"/>
+<rect x="464" y="189.57" width="8" height="8" fill="#004595"/>
+<rect x="524" y="196.99" width="8" height="8" fill="#004595"/>
+<rect x="584" y="221.69" width="8" height="8" fill="#004595"/>
+<path d="M84 186.71H612" stroke="#004595" stroke-width="1.5" stroke-dasharray="7 4"/>
+<path d="M450 17h36" stroke="black" stroke-width="1.5" stroke-dasharray="7 4"/><text x="496" y="23">Median</text></g>
+</g>
+</svg>

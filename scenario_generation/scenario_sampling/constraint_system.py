@@ -126,10 +126,7 @@ class ConstraintSystem:
             elif dist[1] - dist[0] <= 1e-3:
                 ax.scatter([dist[0]], [0], marker="x", c=color)
 
-        # plt.tight_layout(h_pad=0.5)
         plt.show(block=True)
-
-
 
     def check_template_feasibility(self, constr_types: List[ConstraintTypeExt] = None) -> Dict[int, bool]:
         """ :returns for every scene_id whether it it generally feasible or not"""
@@ -238,7 +235,6 @@ class ConstraintSystem:
                         if self.new is False:
                             # TODO remove deprecated
                             try:
-                                # min_dist_ = nx.shortest_path_length(G_lin, a, b, weight='lb')
                                 min_dist = get_longest_path(a, b, G_lin, attr='lb')
                                 max_dist = nx.shortest_path_length(G_lin, a, b, weight='ub', method="bellman-ford")
                             except nx.NetworkXNoPath:
@@ -248,7 +244,6 @@ class ConstraintSystem:
                             constraints[(a, b)] = Interval(min_dist, max_dist)
                         else:
                             try:
-                                # min_dist_ = nx.shortest_path_length(G_lin, a, b, weight='lb')
                                 min_dist = nx.shortest_path_length(G_lin, b, a, weight='ub', method="bellman-ford")
                                 constraints[(b, a)] = min_dist
                             except nx.NetworkXNoPath:
@@ -350,16 +345,6 @@ class ConstraintSystem:
                 res[(a, b)] = f
         return res
 
-    # def propagate_constraints(self, ctype:ConstraintTypeExt, scene_id=None, init_nodes=None):
-    #     if scene_id is None:
-    #         scene_ids = list(self.constraint_graphs.keys())
-    #     else:
-    #         scene_ids = [scene_id]
-    #
-    #     for scene_id in scene_ids:
-    #         init_bounds = self.get_all_constant_bounds(scene_id=scene_id, ctype=ctype)
-    #         for c in con_constr:
-
     def get_constant_constraint(self, scene_id: int, ctype: ConstraintTypeExt):
         const_constraints = []
         for (u, v, data) in self.constraint_graphs[scene_id][ctype].edges(data=True):
@@ -435,29 +420,12 @@ class ConstraintSystem:
             for a, inter in intervals.items():
                 if inter[1]-inter[0] < 5e-2:
                     fixed_actors[ct].append(a)
-        # print("new time")
-        # t0 = time.time()
         constraints = self.get_minimal_actor_bounds(scene_id, reach_intervals)
         if constraints is None:
             return False
-        # print(time.time()-t0)
-        # t0 = time.time()
-        # print(time.time() - t0)
 
-        # for ctype, contr_tmp in constraints.items():
-        #     for a, dd in contr_tmp.items():
-        #         if a in fixed_actors[ctype]:
-        #             continue
-        #
-        #         # print(a, dd)
-        #         try:
-        #             assert np.isclose(dd.start,constraints2[ctype][a].start, atol=1e-3)
-        #             assert np.isclose(dd.end, constraints2[ctype][a].end, atol=1e-3)
-        #         except:
-        #             print(a, dd, " vs.\n", constraints2[ctype][a])
         feasible = True
         for a, reach in reachsets.items():
-            # print("new")
             if a not in fixed_actors[ConstraintTypeExt.LONGITUDINAL_CURVILINEAR_POSITION]:
                 v = reach.poly_reach.set_min_x(constraints[ConstraintTypeExt.LONGITUDINAL_CURVILINEAR_POSITION][a].start)
                 if not v:
@@ -490,22 +458,10 @@ class ConstraintSystem:
             else:
                 reach_b = reachsets[b]
 
-            # assert not(reach_b.is_empty or reach_a.is_empty), f"{a},{b}"
-            # print(a, b, interval, 'scene', scene_id, ctype)
-            # if dbg_plot:
             reacha__ = ReachIntCC.copy(reach_a)
             reachb__ = ReachIntCC.copy(reach_b)
-            # print(a,b, interval, 'scene', scene_id, ctype)
             d_pos = pair_constraints.get(ConstraintTypeExt.LONGITUDINAL_CURVILINEAR_POSITION, None)
             d_vel = pair_constraints.get(ConstraintTypeExt.LONGITUDINAL_CURVILINEAR_VELOCITY, None)
-            # print("scene", scene_id,"pair",a, b, "P", d_pos)
-            # print("scene", scene_id,"pair", a, b, "V",d_vel)
-            # feasible = reach_a.poly_reach.filter_inconsistent_states(
-            #     reach_b.poly_reach,
-            #     1 if d_pos is not None else 0,
-            #     1 if d_vel is not None and (ORIGIN in (a,b) or (a,b) in ((2,3),(3,2))) else 0,
-            #     d_pos,
-            #     d_vel)
 
             if d_pos is not None:
                 feasible = reach_a.clip_less_equal(reach_b, d_pos, axis=0)
@@ -519,7 +475,6 @@ class ConstraintSystem:
                 draw_polyh(reach_a, c="g")
                 draw_polyh(reach_b, c="r")
                 plt.show(block=True)
-            # assert not (reach_b.is_empty or reach_a.is_empty), f"{a},{b}"
             if force_plot or (not feasible and dbg_plot):
                 warnings.warn(f"EMPTY! {a} - {b} interval: {d_pos}, {d_vel} scene {scene_id} ctype")
                 break
@@ -532,7 +487,6 @@ class ConstraintSystem:
         # TODO: might be faster using sagemath (with PPL backend)
         if set(ctypes) != frozenset({ConstraintTypeExt.LONGITUDINAL_CURVILINEAR_POSITION,
                                      ConstraintTypeExt.LONGITUDINAL_CURVILINEAR_VELOCITY}):
-            # warnings.warn('Not implemented yet')
             return True  # TODO: correctly implement
         constraints_s = self.get_deduced_constraints(scene_id, ctypes)
         feasible = True
@@ -542,35 +496,21 @@ class ConstraintSystem:
         As = []
         bs = []
         i_0 = 0
-        # plt.figure()
-        # t0 = time.time()
         colors = ["k", "r", "g"]
-        # plt.close('all')
-        # plt.figure()
         for i_a, (a, reach) in enumerate(reachsets.items()):
             reach.poly_reach.simplify(0.2, 15, 10)
             reach.poly_reach.remove_duplicates_all(1e-5)
             vertices = reach.poly_reach.get_vertices()
             print(f"start {a}, {len(vertices)}")
-            # plt.fill(vertices[:, 0], vertices[:, 1], fill=False, c=colors[i_a])
             try:
                 A_, b_ = compute_polytope_halfspaces(vertices)
             except RuntimeError:
                 traceback.print_exc()
-                # plt.show(block=True)
                 print("FAILASDFSDF")
                 return True
-            # indi = random.sample(range(len(A_)),k=min(len(A_), 15))
-            # print(b_.shape)
-            # A_ = A_[indi,:]
-            # b_ = b_[indi]
-            # plt.fill(vertices[:, 0], vertices[:, 1], fill=False, c=colors[i_a])
             As.append(A_)
             bs.append(b_)
 
-        # plt.show(block=True)
-        # As_copy = deepcopy(As)
-        # bs_copy = deepcopy(bs)
         def ind2ind(ind, v):
             return actor_list.index(ind) * 2 + v
 
@@ -585,8 +525,6 @@ class ConstraintSystem:
                         ind = 1
                     else:
                         continue
-                    # if ORIGIN in (a,b):
-                    #     continue
                     A = np.zeros([1, 2 * len(actor_list)], dtype='float32')
                     if a != ORIGIN:
                         A[0, ind2ind(a, ind)] = -1.
@@ -605,24 +543,9 @@ class ConstraintSystem:
         b = np.hstack(bs)
         # project
         ineq = (A, b)
-        # plt.figure()
-        # print("convertsion time:", time.time() - t0)
-        # t0 = time.time()
         try:
             V = np.array(compute_polytope_vertices(A, b), dtype=float)
         except RuntimeError:
-            # try:
-            #     V = np.array(compute_polytope_vertices(scipy.linalg.block_diag(*As_copy), np.hstack(bs_copy)), dtype=float)
-            #     print("No error")
-            # except:
-            #     warnings.warn("Still an error")
-            #     traceback.print_exc()
-            #
-            # for a, r in reachsets.items():
-            #     plt.figure()
-            #     draw_polyh(r)
-            #     plt.show()
-            # plt.show(block=True)
             return True
         except Exception:
             traceback.print_exc()
@@ -646,47 +569,12 @@ class ConstraintSystem:
                 continue
             vertices = qhull.points[qhull.vertices]
             reachsets[a].poly_reach = Polyhedron2VRep(vertices)
-            # plt.fill(vertices[:,0],vertices[:,1], c=colors[i0], fill=False)
 
-        # print("timV", time.time() - t0)
-        # p = PolyhedronS(ieqs=np.hstack([b.reshape([-1,1]), -A]), backend="cdd")
-        # v = np.array([v.vector() for v in p.Vrepresentation()])
-        # for i_a, a in enumerate(actor_list):
-        #     qhull = scipy.spatial.ConvexHull(v[:,2*i_a:2*i_a+2])
-        #     vertices = qhull.points[qhull.vertices]
-        #     reachsets[a].poly_reach = Polyhedron2VRep(vertices)
-        # def pr(x): return [x[2*i_a], x[2*i_a+1]]
-        # pproj = Projection(p, pr)().render_points_2d()
-        # v
-        # print(pproj)
-        # for i_a, a in enumerate(actor_list):
-        #     n = A.shape[1]  # dimension of the original polytope
-        #     p = 2
-        #     E = np.zeros((p, n))
-        #     E[0, 2*i_a] = 1.
-        #     E[1, 2*i_a+1] = 1.
-        #     f = np.zeros(p)
-        #     C = np.zeros(n).reshape((1, n))
-        #     d = np.array([0])
-        #     ineq = (A, b)  # A * x <= b
-        #     eq = (C, d)
-        #     proj = (E, f)  # proj(x) = E * x + f
-        #     t0 = time.time()
-        #     vertices = np.array(project_polytope(proj, ineq, eq=eq, method='bretl'))# + np.array([[0,i_a*0.1]])
-        #     reachsets[a].poly_reach = Polyhedron2VRep(vertices)
-        # V = compute_polytope_vertices(A, b)
-        # print("tim", time.time()-t0)
-        # for i_a, a in enumerate(actor_list):
-        #     vertices = reachsets[a].poly_reach.get_vertices()
-        #     plt.fill(vertices[:,0], vertices[:,1], fill=False, c=colors[i_a])
-        #
-        # plt.show(block=True)
         return feasible
 
     def apply_constraints(self, reachsets: Dict[int, ReachIntCC],
                           scene_id, ctypes: FrozenSet[ConstraintTypeExt], dbg_plot=False,
                           force_plot=False, reachsets_next=None, reachsets_prev=None) -> bool:
-        # return True
         # TODO: activate!
         assert not (reachsets_next is not None and reachsets_prev is not None)
         feasible = True
@@ -698,13 +586,11 @@ class ConstraintSystem:
         if feasible is False:
             return feasible
 
-        # feasible = self.apply_linear_constraints(reachsets, scene_id, ctypes, dbg_plot, force_plot)
         if self.conf.apply_constraints_mode == ApplyConstraintsMode.shortest_path:
             self.apply_linear_constraints_shortest_path(reachsets, scene_id, ctypes, dbg_plot, force_plot)
         elif self.conf.apply_constraints_mode == ApplyConstraintsMode.polytope_intersection:
             feasible = self.apply_linear_constraints_system(reachsets, scene_id, ctypes, dbg_plot, force_plot)
 
-        # feasible = self.apply_linear_constraints(reachsets, scene_id, ctypes, dbg_plot, force_plot)
         if feasible is False:
             return feasible
         for ctype in ctypes:
@@ -742,8 +628,6 @@ def get_longest_path(source, target, g, attr):
     for path_tmp in path:
         l_tmp = 0.0
         for u, v in zip(path_tmp[0:-1], path_tmp[1:]):
-            # data = g.get_edge_data(u, v)
-            # max(data, key=lambda key: data[key][attr])
             data = dict(g.get_edge_data(u, v)).values()
             l_tmp += max(data, key=lambda x: x[attr])[attr]
 

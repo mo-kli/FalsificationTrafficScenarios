@@ -51,15 +51,12 @@ class ConstantVelocityPredictor(Predictor):
         min_lat_s = states[0, :, 2] - self.max_lateral_deviation
         v_lon = states[0, :, 1]
         v_lat = states[0, :, 3]
-        states[:, :, 1] = np.repeat(v_lon[:, np.newaxis], axis=1, repeats=self.N).T
-        states[:, :, 3] = np.repeat(v_lat[:, np.newaxis], axis=1, repeats=self.N).T
-        for t in range(1, self.N):
-            states[t, :, 0] = states[0, :, 0] + v_lon * self.dt * t
-            # lat_s constrained by max_lat_s and min_lat_s
-            # states[t, :, 2] = states[t-1, :, 2] + v_lat * self.dt * t
-            states[t, :, 2] = np.maximum(min_lat_s,
-                                         np.minimum(max_lat_s,
-                                                    states[0, :, 2] + v_lat * self.dt * t))
+        states[:, :, 1] = v_lon
+        states[:, :, 3] = v_lat
+        times = np.arange(1, self.N)[:, None]
+        states[1:, :, 0] = states[0, :, 0] + v_lon * self.dt * times
+        states[1:, :, 2] = np.maximum(min_lat_s, np.minimum(
+            max_lat_s, states[0, :, 2] + v_lat * self.dt * times))
 
         traj_data_predicted = TrajData.init_curvilinear(self.N, traj_data.non_ego_actor_ids, init_time_step=init_time,
                                                         dt=self.dt)
@@ -176,6 +173,15 @@ class ReactivePlannerSampler(Planner, ReactivePlanner):
         # state.draw(rnd)
         # rnd.render(show=True)
         # plt.show(block=True)
+
+        if not self.store_planned_traj:
+            sample = self.plan(state, cc, state_cl, return_sample=True)
+            if sample is None:
+                raise EgoPlannerNotFoundError
+            curve = sample.curvilinear
+            i = self.sub_steps
+            return np.array([[curve.s[i], curve.s_dot[i], curve.s_ddot[i]],
+                             [curve.d[i], curve.d_dot[i], curve.d_ddot[i]]])
 
         res = self.plan(state, cc, state_cl, draw_traj_set=False)
         if self.store_planned_traj and res is not None:
