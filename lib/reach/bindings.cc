@@ -2,9 +2,24 @@
 #include <pybind11/numpy.h>
 #include <pybind11/stl.h>
 #include "reach_u.h"
+#include "bounds.h"
 
 namespace py = pybind11;
+using Polygon = reach::Polyhedron2VRep<double>;
+
 PYBIND11_MODULE(tiv_reach, m) {
+  m.def("actor_bounds", &actor_bounds);
+  m.def("propagate_intersect", [](const Polygon &source, Polygon &input,
+                                  Polygon &target, double dt, bool backward) {
+    Polygon state(source);
+    if (!backward) state.linearReach(dt);
+    auto propagated = state.minkowskiSum(input);
+    if (backward) propagated->linearReach(-dt);
+    propagated->convexHull();
+    target.removeDuplicateStartEnd(1e-6);
+    if (backward) propagated->removeDuplicateStartEnd(1e-6);
+    return target.intersectPolyhedron(*propagated);
+  });
   py::class_ <reach::Polyhedron2VRep<double>, std::shared_ptr<reach::Polyhedron2VRep<double>>> (m, "Polyhedron2VRep")
       .def(py::init<>())
       .def(py::init<const std::vector<std::vector<double>>>())

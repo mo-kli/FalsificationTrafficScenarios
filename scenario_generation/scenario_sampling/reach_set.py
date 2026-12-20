@@ -5,7 +5,6 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 import tiv_reach as pycrreach
-import shapely.geometry
 from commonroad.common.util import Interval
 from tiv_reach import Polyhedron2VRep
 from scenario_generation.base_config.scenario_parameters import ScenarioParamsBase
@@ -593,117 +592,9 @@ class ReachIntCC:
             reachset_next.max_y = self.max_y + self.conf.a_max * self.conf.dt
             reachset_next.min_y = self.min_y + self.conf.a_min * self.conf.dt
         else:
-            reprop = ReachIntCC.propagate(self)
-            # n0 = reprop.poly_reach.n_vertices()
-            reprop.poly_reach.remove_duplicates_start_end(1e-6)
-            reachset_next.poly_reach.remove_duplicates_start_end(1e-6)
-            # print("REMOVED!!") if reprop.poly_reach.n_vertices() != n0 else None
-
-            if False:
-                # SHAPELY
-                # reachset_nextccccc = ReachIntCC.copy(reachset_next)
-                # reachset_nextccccc_save = ReachIntCC.copy(reachset_next)
-
-                p_prop = shapely.geometry.Polygon(shell=reprop.poly_reach.get_vertices())
-                p_next = shapely.geometry.Polygon(shell=reachset_next.poly_reach.get_vertices())
-                # if not p_prop.is_valid or not p_next.is_valid:
-                #     raise ValueError("INVALID SHAPELY!")
-                # print('NExt')
-                try:
-                    intersection = p_prop.intersection(p_next)
-                except shapely.errors.TopologicalError:
-                    force_plot = True
-
-                if not force_plot:
-                    if isinstance(intersection, shapely.geometry.GeometryCollection):
-                        intersection = [ss for ss in intersection if type(ss) == shapely.geometry.Polygon]
-                        if len(intersection) not in [1]:
-                            print(len(intersection))
-                            raise NotImplementedError
-                        v = np.array(list(zip(*intersection[0].exterior.coords.xy)))
-                    elif isinstance(intersection, shapely.geometry.Polygon):
-                        try:
-                            v = np.array(list(zip(*intersection.exterior.coords.xy)))
-                        except:
-                            print("COORDS:", intersection.exterior.coords)
-                            force_plot = True
-                            # raise FeasibilityError("Empty intersection :(")
-                    else:
-                        print(type(intersection))
-                        print(intersection)
-                        raise NotImplementedError
-
-                    if not force_plot:
-                        reachset_next.poly_reach = Polyhedron2VRep(v)
-            else:
-                # CPP
-                # print('NEW')
-                # translate
-                reprop = ReachIntCC.propagate(self)
-                reprop.poly_reach.convex_hull()
-
-                # v_trans: np.array = reprop.poly_reach.get_vertices()
-                # TOL = 1e-5
-                # # v_trans[:, 1] = v_trans[:, 1] - TOL
-                # v_trans[:, 0] = v_trans[:, 0] - TOL
-                # reprop.poly_reach = Polyhedron2VRep(v_trans.tolist())
-
-                reachset_next.poly_reach.intersect_polyhedron(reprop.poly_reach)
-
-            # pyt_a = shapely.geometry.Polygon(shell=reachset_next.poly_reach.get_vertices()).area
-            # if reachset_nextccccc.poly_reach.n_vertices() < 3:
-            #     cpp_a = 0
-            # else:
-            #     cpp_a = shapely.geometry.Polygon(shell=reachset_nextccccc.poly_reach.get_vertices()).area
-            #
-            # if abs(pyt_a - cpp_a)/max(pyt_a, cpp_a) > 0.01:
-            #
-            #     print(reachset_nextccccc_save.poly_reach.get_vertices())
-            #     plt.figure()
-            #     draw_polyh(reachset_nextccccc_save.poly_reach, lw=7, c="k")
-            #     draw_polyh(reachset_next.poly_reach, lw=3, c="g")
-            #     draw_polyh(reprop.poly_reach, lw=2, ls="--", c="b")
-            #     draw_polyh(reachset_nextccccc.poly_reach, lw=1, ls="--", c="r")
-            #
-            #     v_trans: np.array = reachset_nextccccc_save.poly_reach.get_vertices()
-            #     TOL = 1e-5
-            #     v_trans[:,1] = v_trans[:,1] - TOL
-            #     v_trans[:, 0] = v_trans[:, 0] - TOL
-            #     reachset_nextccccc_save.poly_reach = Polyhedron2VRep(v_trans.tolist())
-            #     draw_polyh(reachset_nextccccc_save.poly_reach, lw=2, ls="--", c="r")
-            #     plt.show(block=False)
-            #     reachset_nextccccc_save.poly_reach.intersect_polyhedron(reprop.poly_reach)
-            #     draw_polyh(reachset_nextccccc_save.poly_reach, lw=1, ls="--", c="y")
-            #     try:
-            #         cpp_a = shapely.geometry.Polygon(shell=reachset_nextccccc_save.poly_reach.get_vertices()).area
-            #     except ValueError:
-            #         cpp_a = 0
-            #     plt.title("ratio now " + str(cpp_a/pyt_a))
-            #     plt.show(block=True)
-            #     reachset_nextccccc = reachset_nextccccc_save
-            #     # plt.pause(100)
-            # reachset_next.poly_reach = reachset_nextccccc.poly_reach
-            # p_next = shapely.geometry.Polygon(shell=reachset_next.poly_reach.get_vertices())
-            # if not p_next.is_valid:
-            #     raise ValueError("INVALID SHAPELY!")
-            # draw_polyh(reachset_next.poly_reach, ls="--", c="b")
-            # plt.show(block=True)
-            # END CPP
-
-            # for ss in intersection:
-            #     if isinstance(ss, shapely.geometry.Polygon):
-            #         ii = ss.exterior.coords.xy
-            #         ii = np.array(list(zip(*ii)))
-            #         plt.fill(ii[:,0], ii[:,1], fill=False)
-            #     elif isinstance(ss, shapely.geometry.LineString):
-            #         ii = np.array(list(zip(*ss.xy)))
-            #         plt.scatter(ii[:, 0], ii[:, 1], c='r')
-
-            # plt.figure()
-            # for p in intersection:
-            #     p = np.array(p)
-            #     plt.fill(p[:,0], p[:,1], fill=False)
-            # plt.show()
+            pycrreach.propagate_intersect(
+                self.poly_reach, self.poly_reach_u, reachset_next.poly_reach,
+                self.conf.dt, False)
 
         conv = True
         if not is_convex(reachset_next.poly_reach):
@@ -799,81 +690,11 @@ class ReachIntCC:
                 # if not is_convex(cpp):
                 #     print("not 1111")
         else:
-            CPP = True
-            # if CPP:
-            #     reachset_pred_CPP = ReachIntCC.copy(reachset_pred)
-            #     reachset_pred_ORIG = ReachIntCC.copy(reachset_pred)
-            # inverse_prop = ReachIntCC.propagate_inverse(self)
-            # inverse_prop_COPY = ReachIntCC.copy(inverse_prop)
-            # p_bprop = shapely.geometry.Polygon(shell=inverse_prop.poly_reach.get_vertices())
-            # p_pred = shapely.geometry.Polygon(shell=reachset_pred.poly_reach.get_vertices())
-            #
-            # # if not p_prop.is_valid or not p_next.is_valid:
-            # #     raise ValueError("INVALID SHAPELY!")
-            # # print('NExt')
-            # try:
-            #     intersection = p_bprop.intersection(p_pred)
-            # except shapely.errors.TopologicalError:
-            #     force_plot = True
-            #
-            # if not force_plot:
-            #     if isinstance(intersection, shapely.geometry.GeometryCollection):
-            #         intersection = [ss for ss in intersection if type(ss) == shapely.geometry.Polygon]
-            #         if len(intersection) not in [1]:
-            #             print(len(intersection))
-            #             raise NotImplementedError
-            #         v = np.array(list(zip(*intersection[0].exterior.coords.xy)))
-            #     elif isinstance(intersection, shapely.geometry.Polygon):
-            #         try:
-            #             v = np.array(list(zip(*intersection.exterior.coords.xy)))
-            #         except:
-            #             print(intersection.exterior.coords)
-            #             raise FeasibilityError("Empty intersection :(")
-            #     else:
-            #         print(type(intersection))
-            #         print(intersection)
-            #         raise NotImplementedError
-            #
-            #     # reachset_pred = ReachIntCC.copy(reachset_pred)
-            #     reachset_pred.poly_reach = Polyhedron2VRep(v)
-            #     reachset_pred.poly_reach.convex_hull()
-            #     reachset_pred.poly_reach.remove_duplicates_start_end(1e-6)
-            if CPP is True:
-                inverse_prop = self.propagate_inverse_polyh()
-                inverse_prop.convex_hull()
-                reachset_pred.poly_reach.remove_duplicates_start_end(1e-6)
-                inverse_prop.remove_duplicates_start_end(1e-6)
-                status = reachset_pred.poly_reach.intersect_polyhedron(inverse_prop)
-                if status == 1:
-                    return True
-                # elif status==-1:
-                #     plt.figure()
-                #     draw_polyh(reachset_pred_CPP, dx=.2, c="b")
-                #     draw_polyh(inverse_prop, dx=0.1, c="r")
-                #     plt.show(block=True)
-                #     print("Noncovered",status)
-                #     raise RuntimeError
-
-                # reachset_pred_CPP.poly_reach.convex_hull()
-                # reachset_pred_CPP.poly_reach.remove_duplicates_start_end(1e-6)
-                # try:
-                    # p1 = shapely.geometry.Polygon(shell=reachset_pred_CPP.poly_reach.get_vertices())
-                    # p2 = shapely.geometry.Polygon(shell=reachset_pred.poly_reach.get_vertices())
-                    # if abs(p1.area - p2.area) > 1e-2:
-                    #     print(p1.area, p2.area)
-                    #     plt.figure()
-                    #     draw_polyh(reachset_pred_CPP, dx=1.75, c="b")
-                    #     draw_polyh(reachset_pred, dx=0.5, c="r")
-                    #     draw_polyh(inverse_prop_COPY, dx=-.75, c="g")
-                    #     draw_polyh(reachset_pred_ORIG, dx=-.75, c="y")
-                    #     plt.title(str(reachset_pred_CPP.poly_reach.n_vertices()) + ", " + str(
-                    #         reachset_pred.poly_reach.n_vertices()))
-                    #     plt.show(block=True)
-                    # reachset_pred.poly_reach = reachset_pred_CPP.poly_reach
-                # except ValueError:
-                #     raise ValueError
-
-                # reachset_pred.poly_reach = reachset_pred_CPP.poly_reach
+            status = pycrreach.propagate_intersect(
+                self.poly_reach, self.poly_reach_u_inv, reachset_pred.poly_reach,
+                self.conf.dt, True)
+            if status == 1:
+                return True
 
         if False:  # conv is False or reachset_pred.is_empty is True or force_plot is True:# or plt_debug is True:
             plt.figure()

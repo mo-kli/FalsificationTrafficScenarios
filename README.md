@@ -17,6 +17,8 @@ The first command reports every row against Tables III and IV. The tests verify 
 
 ## Install the simulator
 
+Upgrading from 0.1.0 requires rebuilding `lib/reach`. The installation command below builds the matching native and Python versions.
+
 The recovery environment used Linux x86-64 and Python 3.8. Use a dedicated environment for this historical dependency stack. The [environment file](environment.yml) supplies Boost, cddlib, pybind11 and a compiler. Pip builds the three packages from this checkout.
 
 ```sh

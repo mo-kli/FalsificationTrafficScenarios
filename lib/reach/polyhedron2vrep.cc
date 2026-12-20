@@ -1026,6 +1026,7 @@ poly_type<T> Polyhedron2VRep<T>::create_boost(const Polyhedron2VRep<T>& p) {
 template<typename T>
 poly_type<T> Polyhedron2VRep<T>::create_boost(const std::vector<Vec2>& p) {
     poly_type<T> poly_b;
+    bg::exterior_ring(poly_b).reserve(p.size() + 1);
     std::for_each(std::begin(p),
                   std::end(p),
                   [&poly_b](const Vec2 &v) {
@@ -1104,17 +1105,11 @@ int Polyhedron2VRep<T>::intersectPolyhedron(Polyhedron2VRep<T>& other) {
   //   std::cout << "intersects:" << bg::intersects(p_other, p_self) << "\n";
 
   auto get_vertices_from_poly = [this](poly_type<T>& p){
-    if (!bg::is_valid(p)) {
-      // std::cout << "invalid geo!" << "\n";
-      bg::correct(p);
-      // if (!bg::is_valid(p)) {
-        // std::cout << "can be corrected!" << "\n";
-      // } else {
-        // std::cout << "can NOT be corrected!" << std::endl;
-      // };
-    };
+    // Correction only normalizes ring closure and winding. Valid rings
+    // are unchanged, so there is no need for a full topology check first.
+    bg::correct(p);
     vertices_.clear();
-    vertices_.reserve(bg::num_points(p) - 1);
+    vertices_.reserve(bg::exterior_ring(p).size());
     std::for_each(
         bg::exterior_ring(p).begin(),
         bg::exterior_ring(p).end(),
@@ -1191,6 +1186,7 @@ std::shared_ptr<Polyhedron2VRep<T>> Polyhedron2VRep<T>::minkowskiSum(Polyhedron2
 
   int i = 0, j = 0;
   const int n_i = vertices_.size(), n_j = poly_j.vertices_.size();
+  ret_poly->vertices_.reserve(n_i + n_j);
   bool arr_i = false, arr_j = false;
   Vec2 vec_i, vec_j;
   bool angle_same = false;

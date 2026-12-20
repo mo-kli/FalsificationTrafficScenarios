@@ -2,7 +2,7 @@
 
 The reference is commit `c60318a`. In a cProfile run of five F rollouts after warm-up, actor bounds consumed 35.58 of 49.05 seconds (73%). Within that time, 89,154 graph-tool Bellman–Ford calls took 26.94 seconds. Repeated polygon propagation was a smaller cost. The optimized solver caches the fixed edges of each scene graph and relaxes a small list of edges directly. Each query adds its own interval bounds. The solver preserves the direction of each path calculation to avoid changing floating-point addition order. The C++ geometry and planner are unchanged.
 
-## Measurements
+## First optimization (c60318a to f05c4d8)
 
 One paired run on Linux with Python 3.8, pinned to CPU 2, one BLAS/OpenMP thread, seed 0 and exploration weight 1.5. Times are wall seconds from setup through the requested root rollouts, excluding module imports. The first rollout includes OSQP compilation. The remaining column excludes setup and that first rollout.
 
@@ -34,4 +34,33 @@ Select an available core if CPU 2 is unavailable. Each script launches separate 
 
 ```bash
 python benchmarks/compare.py benchmarks/measurements/serial-{base,new}-F.json
+```
+
+## Native optimization (f05c4d8 to 0.2.0)
+
+Two warmed F rollouts under cProfile attributed 31% of elapsed time to forward propagation, 20% to backward propagation and 21% to actor bounds. The new extension fuses propagation and clipping in each direction and computes all actor bounds per constraint type in one call. It removes a discarded forward calculation, reserves polygon buffers, and normalizes Boost intersection rings directly. It keeps the original distance relaxation order and geometric tolerances.
+
+| Workload | f05c4d8 | 0.2.0 |
+|---|---:|---:|
+| 1,000 polygon pairs, including construction | 89.37 ms | 58.06 ms |
+| 2,004 actor-bound queries | 318.09 ms | 64.49 ms |
+| F, seed 0, three rollouts including setup | 11.96 s | 10.11 s |
+| F, second and third rollout only | 3.65 s | 3.18 s |
+
+Kernel measurements are medians of five batches of three repetitions. The search is one short paired run with matching rewards and steps, pinned to CPU 3. Compilation and host load affect the timing. Do not multiply this speedup by the first experiment's speedup because the workloads differ.
+
+Detailed F (three rollouts) and A (two rollouts) traces were byte-identical to the first release. All 4,008 reference bounds checks passed. Another 1,000 native comparisons required identical intersection status, matching vertex order and coordinates within 1e-10 absolute error.
+
+Rebuild both the package and extension together using the main README. To compare the two native versions in separate processes, use these commands from the root of the current checkout.
+
+```bash
+work=$(mktemp -d)
+mkdir "$work/previous"
+git archive f05c4d8 | tar -x -C "$work/previous"
+python -m pip install --no-deps --target "$work/old" "$work/previous/lib/reach"
+python -m pip install --no-deps --target "$work/new" ./lib/reach
+python benchmarks/native_parity.py "$work/old" "$work/new"
+PYTHONPATH="$work/previous:$work/old" python benchmarks/time_kernels.py
+PYTHONPATH="$PWD:$work/new" python benchmarks/time_kernels.py
+python benchmarks/compare.py benchmarks/measurements/native-{previous,current}.json
 ```

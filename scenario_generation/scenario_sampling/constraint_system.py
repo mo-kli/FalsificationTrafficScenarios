@@ -10,7 +10,7 @@ from functools import lru_cache
 from typing import Dict, Set, Tuple, Callable, Union, List, FrozenSet, Optional
 
 import matplotlib.pyplot as plt
-from tiv_reach import Polyhedron2VRep
+from tiv_reach import Polyhedron2VRep, actor_bounds
 from pypoman import compute_polytope_halfspaces, compute_polytope_vertices
 
 import numpy as np
@@ -303,20 +303,13 @@ class ConstraintSystem:
         bounds = {}
         for ctype, intervals in reach_intervals.items():
             graph = self.constraint_graphs[scene_id][ctype]
-            edges = list(self._static_edges(graph))
-            # Match graph-tool's traversal by source, with static edges first.
-            for actor, (lower, upper) in intervals.items():
-                edges.append((0, actor, float(upper)))
-                edges.append((actor, 0, -float(lower)))
-            edges.sort(key=lambda edge: edge[0])
-            size = 1 + max((max(u, v) for u, v, _ in edges), default=0)
-            upper = self._distances(edges, size, 0)
+            intervals_with_ids = [(actor, lo, hi) for actor, (lo, hi) in intervals.items()]
+            limits = actor_bounds(self._static_edges(graph), intervals_with_ids)
             current = {}
-            for actor in intervals:
-                lower = -self._distances(edges, size, actor)[0]
-                if not lower <= upper[actor]:
+            for actor, (lower, upper) in zip(intervals, limits):
+                if not lower <= upper:
                     return None
-                current[actor] = Interval(lower, upper[actor])
+                current[actor] = Interval(lower, upper)
             bounds[ctype] = current
         return bounds
 
