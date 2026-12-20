@@ -6,8 +6,6 @@ import traceback
 import warnings
 from collections import defaultdict
 
-from graph_tool.search import DijkstraVisitor
-
 from functools import lru_cache
 from typing import Dict, Set, Tuple, Callable, Union, List, FrozenSet, Optional
 
@@ -30,8 +28,6 @@ from scenario_generation.abstract_scenarios.predicates import RelationContinuous
 from scenario_generation.abstract_scenarios.scenario import AbstractScenario
 
 import networkx as nx
-import graph_tool as gt
-import graph_tool.all
 
 
 class ConstraintSystem:
@@ -76,26 +72,12 @@ class ConstraintSystem:
         dists = dict()
 
         for scene_id in self.scene_sequence:
-            G_lin, prop = self.get_graph_view_gt(scene_id, ctype,
-                                                 func_types=(ConstraintFuncType.CONST, ConstraintFuncType.LINEAR))
+            edges = self._static_edges(self.constraint_graphs[scene_id][ctype])
+            size = max(ordered_actors) + 1
+            distances = {a: self._distances(edges, size, a) for a in ordered_actors}
             for actor_a, actor_b in actor_combinations:
-                dist_map = ConstraintSystem.dist_map(G_lin, ctype, scene_id, prop.value_type())
-                dist_map_lb = ConstraintSystem.dist_map_lb(G_lin, ctype, scene_id, prop.value_type())
-                pred_map = ConstraintSystem.pred_map(G_lin, ctype, scene_id)
-
-                ub_map = gt.search.bellman_ford_search(G_lin, source=G_lin.vertex(actor_a), weight=prop, dist_map=dist_map,
-                                                       pred_map=pred_map)[1]
-                try:
-                    ub = ub_map[G_lin.vertex(actor_b)]
-                except (nx.NetworkXNoPath, nx.exception.NetworkXUnbounded):
-                    ub = np.inf
-
-                try:
-                    lb = -gt.search.bellman_ford_search(G_lin, zero=0, source=G_lin.vertex(actor_b), weight=prop,
-                                                        dist_map=dist_map_lb, pred_map=pred_map)[1][G_lin.vertex(actor_a)]
-                except (nx.NetworkXNoPath, nx.exception.NetworkXUnbounded):
-                    lb = -np.inf
-
+                ub = distances[actor_a][actor_b]
+                lb = -distances[actor_b][actor_a]
                 dists[(scene_id, (actor_a, actor_b))] = [lb, ub]
 
         all_dists = np.array(list(dists.values()))
@@ -221,39 +203,6 @@ class ConstraintSystem:
 
         return nx.MultiDiGraph(nx.subgraph_view(G, filter_edge=filter_edge))
 
-    @classmethod
-    @lru_cache(100)
-    def get_graph_view_gt(cls, scene_id, ctype, func_types: Tuple[ConstraintFuncType, ...]) -> Tuple[
-        graph_tool.Graph, any]:
-        G: nx.MultiDiGraph = cls._constraint_graphs[scene_id][ctype]
-
-        def filter_edge(n1, n2, key):
-            return G[n1][n2][key].get("func_type") in func_types
-
-        G = nx.MultiDiGraph(nx.subgraph_view(G, filter_edge=filter_edge))
-        G_lin = gt.Graph()
-        G_lin.set_fast_edge_removal(fast=True)
-        weight_prop = G_lin.new_edge_property("float")
-        G_lin.edge_properties["dist"] = weight_prop
-        # print("sceneid", scene_id, ctype)
-        for edge in G.edges.data("ub"):
-            s = edge[0] if edge[0] is not ORIGIN else 0
-            t = edge[1] if edge[1] is not ORIGIN else 0
-            # try:
-            #     e = G_lin.edge(s,t)
-            # except ValueError:
-            #     e = None
-            # print(s, t, edge[2])
-            if True:  # e is None:
-                e = G_lin.add_edge(s, t)
-                G_lin.ep["dist"][e] = edge[2]
-            elif G_lin.ep["dist"][e] > edge[2]:
-                G_lin.ep["dist"][e] = edge[2]
-
-        # graph_tool.search.bellman_ford_search(G_lin,
-
-        return G_lin, weight_prop
-
     def reset_constraints_cache(self, scene_id: int):
         self._constraints_cache_linear[scene_id] = defaultdict(dict)
 
@@ -321,134 +270,54 @@ class ConstraintSystem:
         return dict(constraints_by_pairs)
 
     @staticmethod
-    def add_constant_bound(G: graph_tool.Graph, actor: int, lb: float, ub: float):
-        def add_edge_nonredundant(s, t, v):
-            # try:
-            #     e = G.edge(s,t)
-            # except ValueError:
-            #     e = None
-            if True:  # e is None:
-                e = G.add_edge(s, t)
-                G.ep["dist"][e] = v
-            else:
-                G.ep["dist"][e] = v
-            return e
-
-        edges = []
-        e = add_edge_nonredundant(0, actor, ub)
-        edges.append(e)
-        e = add_edge_nonredundant(actor, 0, -lb)
-        edges.append(e)
-        return edges
-        #
-        # G.add_edge(ORIGIN, actor,
-        #            ub=ub,
-        #            func_type=ConstraintFuncType.CONST,
-        #            mirror=False)
-        # G.add_edge(actor, ORIGIN,
-        #            ub=-lb,
-        #            func_type=ConstraintFuncType.CONST,
-        #            mirror=False)
-
-    @classmethod
     @lru_cache(100)
-    def dist_map(cls, g, ctype, scene_id, value_type):
-        return g.new_vertex_property(value_type)
+    def _static_edges(graph):
+        """Freeze only the scene edges, never the transient reach intervals."""
+        edges = defaultdict(list)
+        for u, v, data in graph.edges(data=True):
+            if data.get("func_type") in (ConstraintFuncType.CONST, ConstraintFuncType.LINEAR):
+                source = 0 if u is ORIGIN else u
+                target = 0 if v is ORIGIN else v
+                edges[source].append((source, target, float(data["ub"])))
+        return tuple(edge for source in sorted(edges) for edge in edges[source])
 
-    @classmethod
-    @lru_cache(100)
-    def dist_map_lb(cls, g, ctype, scene_id, value_type):
-        return g.new_vertex_property(value_type)
+    @staticmethod
+    def _distances(edges, size, source):
+        # The graphs have only 3–4 actors. Keep the original addition order
+        # for lower bounds too: reversing paths can change rounding at contact.
+        dist = [float("inf")] * size
+        dist[source] = 0.0
+        for _ in range(size):
+            changed = False
+            for u, v, weight in edges:
+                candidate = dist[u] + weight
+                if candidate < dist[v]:
+                    dist[v] = candidate
+                    changed = True
+            if not changed:
+                break
+        return dist
 
-    @classmethod
-    @lru_cache(100)
-    def pred_map(cls, g, ctype, scene_id):
-        return g.new_vertex_property("int64_t")
-
-    def get_minimal_actor_bounds(self, scene_id: int, reach_intervals: Dict[ConstraintTypeExt, Dict[int, List]]) \
-            -> Dict[ConstraintTypeExt, Dict[int, Interval]]:
-        """
-        Deduce implicitly defined constraints via constraint graph.
-        :param reach_sets: reachable sets for each actor_id.
-        :param scene_id: scene id for constraint graph
-        :param ctypes: type of constraints
-        :return:
-        """
+    def get_minimal_actor_bounds(self, scene_id, reach_intervals):
+        """Solve difference constraints using the scene graph and current bounds."""
         bounds = {}
-        edges_tmp = []
-        breaking = False
-        # class Visitor(DijkstraVisitor):
-        #     def __init__(self, goal):
-        #         self.goal = goal
-        #
-        #     def finish_vertex(self, u):
-        #         ret = DijkstraVisitor.finish_vertex(self, u)
-        #         if u==self.goal:
-        #             raise NotImplementedError
-        #         return ret
-
         for ctype, intervals in reach_intervals.items():
-            edges_tmp = []
-
-            bounds_tmp = {}
-
-            G_lin, prop = self.get_graph_view_gt(scene_id, ctype,
-                                                 func_types=(ConstraintFuncType.CONST, ConstraintFuncType.LINEAR))
-
-            for a, interval in intervals.items():
-                edges_tmp.extend(self.add_constant_bound(G_lin, a, interval[0], interval[1]))
-
-            # fig = plt.figure()
-            # gt.all.graph_draw(G_lin, vertex_size=0.02, mplfig=fig)
-            # plt.show(block=True)
-            # print(f"{ctype} has {G_lin.num_edges()} EDGES")
-            dist_map = ConstraintSystem.dist_map(G_lin, ctype, scene_id, prop.value_type())
-            dist_map_lb = ConstraintSystem.dist_map_lb(G_lin, ctype, scene_id, prop.value_type())
-            pred_map = ConstraintSystem.pred_map(G_lin, ctype, scene_id)
-
-            ub_map = gt.search.bellman_ford_search(G_lin, source=G_lin.vertex(0), weight=prop, dist_map=dist_map,
-                                                   pred_map=pred_map)[1]
-            for a in intervals:
-                try:
-                    # min_dist_ = nx.shortest_path_length(G_lin, a, b, weight='lb')
-                    ub = ub_map[G_lin.vertex(a)]
-                    # ub = nx.shortest_path_length(G_lin, ORIGIN, a, weight='ub', method="bellman-ford")
-                except (nx.NetworkXNoPath, nx.exception.NetworkXUnbounded):
-                    ub = np.inf
-                # except:
-                #     f=0
-
-                try:
-                    # map = gt.search.bellman_ford_search(G_lin, zero=0, source=G_lin.vertex(a), weight=prop, dist_map=dist_map_lb,
-                    #                               pred_map=pred_map)[1]
-                    # print(map)
-                    lb = -gt.search.bellman_ford_search(G_lin, zero=0, source=G_lin.vertex(a), weight=prop,
-                                                        dist_map=dist_map_lb, pred_map=pred_map)[1][G_lin.vertex(0)]
-                except (nx.NetworkXNoPath, nx.exception.NetworkXUnbounded):
-                    lb = -np.inf
-
-                # print(lb, ub)
-                try:
-                    bounds_tmp[a] = Interval(lb, ub)
-                except AssertionError:
-                    # if lb - ub < 1e-2:
-                    #     mid = (lb+ub) * 0.5
-                    #     bounds_tmp[a] = Interval(mid - 1e-3, mid + 1e-3)
-                    #     logging.getLogger(__name__).warning(
-                    #         f"repair!!!!!!!!")
-                    # else:
-                    # logging.getLogger(__name__).warning(f"bounds of actor {a} fail with {lb:.2f} !< {ub:.2f}, scene {scene_id}, type {ctype}")
-                    breaking = True
-                    break
-
-            for e in edges_tmp:
-                G_lin.remove_edge(e)
-
-            if breaking:
-                # infeasible
-                return None
-            bounds[ctype] = bounds_tmp
-
+            graph = self.constraint_graphs[scene_id][ctype]
+            edges = list(self._static_edges(graph))
+            # Match graph-tool's traversal by source, with static edges first.
+            for actor, (lower, upper) in intervals.items():
+                edges.append((0, actor, float(upper)))
+                edges.append((actor, 0, -float(lower)))
+            edges.sort(key=lambda edge: edge[0])
+            size = 1 + max((max(u, v) for u, v, _ in edges), default=0)
+            upper = self._distances(edges, size, 0)
+            current = {}
+            for actor in intervals:
+                lower = -self._distances(edges, size, actor)[0]
+                if not lower <= upper[actor]:
+                    return None
+                current[actor] = Interval(lower, upper[actor])
+            bounds[ctype] = current
         return bounds
 
     @lru_cache(120)

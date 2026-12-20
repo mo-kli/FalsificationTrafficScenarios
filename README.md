@@ -17,7 +17,7 @@ The first command reports every row against Tables III and IV. The tests verify 
 
 ## Install the simulator
 
-The recovery environment used Linux x86-64 and Python 3.8. Use a dedicated environment for this historical dependency stack. The [environment file](environment.yml) supplies graph-tool, Boost, cddlib, pybind11 and a compiler. Pip builds the three packages from this checkout.
+The recovery environment used Linux x86-64 and Python 3.8. Use a dedicated environment for this historical dependency stack. The [environment file](environment.yml) supplies Boost, cddlib, pybind11 and a compiler. Pip builds the three packages from this checkout.
 
 ```sh
 conda env create -f environment.yml
@@ -43,3 +43,5 @@ This runs one rollout with a 60-second alarm. OSQP compiles a solver in a tempor
 For a single full trial, explicitly add `--trial`. This enables up to 45 minutes of search. Use a separate process for each seed (0 through 17) and weight (1.2, 1.5 or 1.8). No batch starts automatically. The CLI uses the **appendix** lettering, so the Figure 10 maneuver is `tiv F`.
 
 See [the runner](scenario_generation/experiment.py), [base parameters](config_scenario_generation/scenario_sampling/tiv_experiment_config.py) and [input files](scripts/scenario_sampling/specifications).
+
+See the [runtime benchmarks and parity checks](benchmarks/README.md) for a comparison with the first release.
