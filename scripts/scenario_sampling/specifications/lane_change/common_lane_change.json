@@ -1,0 +1,201 @@
+{
+  "type": "scenario_specification",
+  "description": "vehicles change to middle lane from rightmost (vehicle 1) and leftmost (vehicle 3), while vehicle 2 is driving on the leftmost",
+  "map_file": "scripts/scenario_synthesis/DEU_Highway-2_1_T-1.xml",
+  "config_name": "Config",
+  "config_path": "scripts.scenario_sampling.specifications.lane_change.config",
+  "specification":
+  {
+    "actors":
+            [
+              {
+                "id": 1,
+                "type": "vehicle"
+
+              },
+              {
+                "id": 2,
+                "type": "vehicle"
+              },
+              {
+                "id": 3,
+                "type": "vehicle",
+                "ego_actor": true,
+                "planner_kwargs": {"target_lane":  [1,1]}
+              }
+            ],
+    "initial_intervals":
+    {
+      "1": {
+        "lon_position": [0, 50],
+        "lon_velocity": [10, 16]
+      },
+      "2": {
+        "lon_position": [0, 50],
+        "lon_velocity": [10, 10]
+      },
+      "3": {
+        "lon_position": [0, 0.5],
+        "lon_velocity": [10, 16]
+      }
+    },
+    "scenes":
+    [
+      {
+        "id": 0,
+        "description": "",
+        "predecessors": [],
+        "successors": [1],
+        "duration": [0.1, 0.5],
+        "predicates":
+        [
+          {
+            "type": "IsBehind",
+            "value": [30, 60],
+            "id0": 3,
+            "id1": 2
+          },
+          {
+            "type": "IsBehind",
+            "value": [20, 50],
+            "id0": 3,
+            "id1": 1
+          },
+          {
+            "type": "DrivesFaster",
+            "value": [0, 5],
+            "id0": 2,
+            "id1": 3
+          },
+          {
+            "type": "LongitudinalVelocityBounds",
+            "value": [8, 35],
+            "id0": [1,2]
+          },
+          {
+            "type": "LongitudinalVelocityBounds",
+            "value": [10, 35],
+            "id0": [3]
+          },
+          {
+            "type": "InLanelets",
+            "value":
+            {
+              "1": [1,0],
+              "2": [1,2],
+              "3": [1,2]
+            }
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "description": "vehicle 1 merges in front of ego vehicle 3",
+        "predecessors": [0],
+        "successors": [4],
+        "duration": [1.5, 3.5],
+        "predicates":
+        [
+          {
+            "type": "IsBehind",
+            "value": [0, 50],
+            "id0": 3,
+            "id1": 1
+          },
+          {
+            "type": "IsBehind",
+            "value": [5, 50],
+            "id0": 3,
+            "id1": 2
+          },
+          {
+            "type": "DrivesFaster",
+            "value": [0, 5],
+            "id0": 2,
+            "id1": 3
+          },
+          {
+            "type": "LongitudinalVelocityBounds",
+            "value": [5, 35],
+            "id0": [1,2,3]
+          },
+          {
+            "type": "InLanelets",
+            "value":
+            {
+              "1": [[1,0],[1,1]],
+              "2": [1,2],
+              "3": [[1,2],[1,1]]
+            }
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "description": "vehicle 3 has crashed from behind into vehicle 2",
+        "predecessors": [1],
+        "successors": [5],
+        "duration": [0.5, 2],
+        "predicates":
+        [
+          {
+            "type": "IsBehind",
+            "value": [-30, 15],
+            "id0": 3,
+            "id1": 1
+          },
+          {
+            "type": "LongitudinalVelocityBounds",
+            "value": [8, 35],
+            "id0": [1,2,3]
+          },
+          {
+            "type": "InLanelets",
+            "value":
+            {
+              "1": [1,1],
+              "2": [1,2],
+              "3": [1,1]
+            }
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "description": "vehicle 3 has crashed from behind into vehicle 2",
+        "predecessors": [4],
+        "successors": [],
+        "duration": [0.5, 15],
+        "predicates":
+        [
+          {
+            "type": "IsBehind",
+            "value": [-30, 5],
+            "id0": 3,
+            "id1": 1
+          },
+          {
+            "type": "DrivesFaster",
+            "value": [1, 10],
+            "id0": 1,
+            "id1": 3
+          },
+          {
+            "type": "LongitudinalVelocityBounds",
+            "value": [8, 35],
+            "id0": [1,2,3]
+          },
+          {
+            "type": "InLanelets",
+            "value":
+            {
+              "1": [1,1],
+              "2": [1,2],
+              "3": [1,1]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

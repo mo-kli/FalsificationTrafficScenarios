@@ -1,0 +1,275 @@
+diff --git a/cpp/collision/CMakeLists.txt b/cpp/collision/CMakeLists.txt
+index aad532b..042c354 100644
+--- a/cpp/collision/CMakeLists.txt
++++ b/cpp/collision/CMakeLists.txt
+@@ -112,6 +112,7 @@ target_link_libraries(crcc
+     triangle
+   PUBLIC
+     fcl
++    ccd
+     Eigen3::Eigen
+     box2d::box2d
+     )
+diff --git a/cpp/collision/include/collision/serialize/vector2d_export_streams.h b/cpp/collision/include/collision/serialize/vector2d_export_streams.h
+index 69cf5c1..d9c5eef 100644
+--- a/cpp/collision/include/collision/serialize/vector2d_export_streams.h
++++ b/cpp/collision/include/collision/serialize/vector2d_export_streams.h
+@@ -7,14 +7,14 @@
+ #include <Eigen/Dense>
+ #include <istream>
+ 
+-std::istream &operator>>(std::istream &in, Eigen::Vector2d &vec) {
++inline std::istream &operator>>(std::istream &in, Eigen::Vector2d &vec) {
+   in >> vec[0];
+   in >> vec[1];
+ 
+   return in;
+ }
+ 
+-std::ostream &operator<<(std::ostream &out, const Eigen::Vector2d &vec) {
++inline std::ostream &operator<<(std::ostream &out, const Eigen::Vector2d &vec) {
+   out << vec[0];
+   out << " ";
+   out << vec[1];
+diff --git a/cpp/geometry/include/geometry/curvilinear_coordinate_system.h b/cpp/geometry/include/geometry/curvilinear_coordinate_system.h
+index 1fd7f8f..0156406 100644
+--- a/cpp/geometry/include/geometry/curvilinear_coordinate_system.h
++++ b/cpp/geometry/include/geometry/curvilinear_coordinate_system.h
+@@ -71,7 +71,7 @@ class CurvilinearCoordinateSystem
+    * path and two segments to the end, with length eps2, to enable the
+    * conversion of points near the beginning and the end of the reference path
+    */
+-  CurvilinearCoordinateSystem(EigenPolyline reference_path,
++  CurvilinearCoordinateSystem(const EigenPolyline& reference_path,
+                               double default_projection_domain_limit = 20.,
+                               double eps = 0.1, double eps2 = 1e-4);
+ 
+@@ -430,8 +430,8 @@ class CurvilinearCoordinateSystem
+    * @param t_1 tangent vector at the start of the segment
+    * @param t_2 tangent vector at the end of the segment
+    */
+-  void createSegment(Eigen::Vector2d pt_1, Eigen::Vector2d pt_2,
+-                     Eigen::Vector2d t_1, Eigen::Vector2d t_2);
++  void createSegment(const Eigen::Vector2d& pt_1, const Eigen::Vector2d& pt_2,
++                     const Eigen::Vector2d& t_1,  const Eigen::Vector2d& t_2);
+ 
+   /**
+    * Approximates the unique projection domain of the coordinate system.
+diff --git a/cpp/geometry/include/geometry/segment.h b/cpp/geometry/include/geometry/segment.h
+index d4e7526..dbadd0e 100644
+--- a/cpp/geometry/include/geometry/segment.h
++++ b/cpp/geometry/include/geometry/segment.h
+@@ -27,8 +27,8 @@ class Segment {
+    * @param t_1 tangent vector at the start of the segment
+    * @param t_2 tangent vector at the end of the segment
+    */
+-  Segment(Eigen::Vector2d pt_1, Eigen::Vector2d pt_2, Eigen::Vector2d t_1,
+-          Eigen::Vector2d t_2);
++  Segment(const Eigen::Vector2d& pt_1, const Eigen::Vector2d& pt_2, const Eigen::Vector2d& t_1,
++          const Eigen::Vector2d& t_2);
+ 
+   /**
+    * @return start point of segment in Cartesian coordinates
+@@ -148,7 +148,7 @@ class Segment {
+    * segment
+    * @return lambda
+    */
+-  double computeLambda(Eigen::Vector2d p_local) const;
++  double computeLambda(const Eigen::Vector2d& p_local) const;
+ 
+   /**
+    * Computes the lambda for a given longitudinal coordinate in the local
+@@ -175,8 +175,8 @@ class Segment {
+    * @param p point in the global coordinate frame
+    * @return pseudo normal
+    */
+-  Eigen::Vector2d computePseudoNormal(Eigen::Vector2d p_lambda,
+-                                      Eigen::Vector2d p) const;
++  Eigen::Vector2d computePseudoNormal(const Eigen::Vector2d& p_lambda,
++                                      const Eigen::Vector2d& p) const;
+ 
+   /**
+    * Computes the pseudo tangent vector for a given lambda.
+@@ -203,8 +203,8 @@ class Segment {
+    * @param p_local point in the local coordinate system of the segment
+    * @return signed pseudo distance
+    */
+-  double computeSignedPseudoDistance(Eigen::Vector2d pseudo_normal,
+-                                     Eigen::Vector2d p_local) const;
++  double computeSignedPseudoDistance(const Eigen::Vector2d& pseudo_normal,
++                                     const Eigen::Vector2d& p_local) const;
+ 
+   /**
+    * Transforms a point in the global coordinate frame to the local coordinate
+@@ -213,7 +213,7 @@ class Segment {
+    * @param p point in the global coordinate frame
+    * @return point in the local coordinate frame of the segment
+    */
+-  Eigen::Vector2d rotateToLocalFrame(Eigen::Vector2d p) const;
++  Eigen::Vector2d rotateToLocalFrame(const Eigen::Vector2d& p) const;
+ 
+   /**
+    * Transforms a point in the local coordinate frame of the segment to the
+@@ -222,7 +222,7 @@ class Segment {
+    * @param p_local point in the local coordinate system of the segment
+    * @return point in the global coordinate frame
+    */
+-  Eigen::Vector2d rotateToGlobalFrame(Eigen::Vector2d p_local) const;
++  Eigen::Vector2d rotateToGlobalFrame(const Eigen::Vector2d& p_local) const;
+ 
+  private:
+   /// start point of segment
+diff --git a/cpp/geometry/include/geometry/serialize/vector2d_export_streams.h b/cpp/geometry/include/geometry/serialize/vector2d_export_streams.h
+index 69cf5c1..d9c5eef 100644
+--- a/cpp/geometry/include/geometry/serialize/vector2d_export_streams.h
++++ b/cpp/geometry/include/geometry/serialize/vector2d_export_streams.h
+@@ -7,14 +7,14 @@
+ #include <Eigen/Dense>
+ #include <istream>
+ 
+-std::istream &operator>>(std::istream &in, Eigen::Vector2d &vec) {
++inline std::istream &operator>>(std::istream &in, Eigen::Vector2d &vec) {
+   in >> vec[0];
+   in >> vec[1];
+ 
+   return in;
+ }
+ 
+-std::ostream &operator<<(std::ostream &out, const Eigen::Vector2d &vec) {
++inline std::ostream &operator<<(std::ostream &out, const Eigen::Vector2d &vec) {
+   out << vec[0];
+   out << " ";
+   out << vec[1];
+diff --git a/cpp/geometry/src/curvilinear_coordinate_system.cc b/cpp/geometry/src/curvilinear_coordinate_system.cc
+index 341bf8b..dfa963c 100644
+--- a/cpp/geometry/src/curvilinear_coordinate_system.cc
++++ b/cpp/geometry/src/curvilinear_coordinate_system.cc
+@@ -9,7 +9,7 @@
+ namespace geometry {
+ 
+ CurvilinearCoordinateSystem::CurvilinearCoordinateSystem(
+-    EigenPolyline reference_path, double default_projection_domain_limit,
++    const EigenPolyline& reference_path, double default_projection_domain_limit,
+     double eps, double eps2) {
+   this->length_ = 0.0;
+   this->segment_longitudinal_coord_.push_back(0.0);
+@@ -818,10 +818,10 @@ CurvilinearCoordinateSystem::polygonWithinProjectionDomain(
+   return polygons_within_projection_domain;
+ }
+ 
+-void CurvilinearCoordinateSystem::createSegment(Eigen::Vector2d pt_1,
+-                                                Eigen::Vector2d pt_2,
+-                                                Eigen::Vector2d t_1,
+-                                                Eigen::Vector2d t_2) {
++void CurvilinearCoordinateSystem::createSegment(const Eigen::Vector2d& pt_1,
++                                                const Eigen::Vector2d& pt_2,
++                                                const Eigen::Vector2d& t_1,
++                                                const Eigen::Vector2d& t_2) {
+   this->segment_list_.push_back(
+       std::make_unique<Segment>(pt_1, pt_2, t_1, t_2));
+   this->length_ = this->length_ + this->segment_list_.back()->length();
+diff --git a/cpp/geometry/src/segment.cc b/cpp/geometry/src/segment.cc
+index a0fda7c..86fece1 100644
+--- a/cpp/geometry/src/segment.cc
++++ b/cpp/geometry/src/segment.cc
+@@ -4,8 +4,8 @@
+ 
+ namespace geometry {
+ 
+-Segment::Segment(Eigen::Vector2d pt_1, Eigen::Vector2d pt_2,
+-                 Eigen::Vector2d t_1, Eigen::Vector2d t_2) {
++Segment::Segment(const Eigen::Vector2d& pt_1, const Eigen::Vector2d& pt_2,
++                 const Eigen::Vector2d& t_1,  const Eigen::Vector2d& t_2) {
+   this->pt_1_ = pt_1;
+   this->pt_2_ = pt_2;
+   this->t_1_ = t_1.normalized();
+@@ -136,7 +136,7 @@ Eigen::RowVectorXd Segment::computePseudoDistance(
+ 
+ double Segment::computeLambda(double s) const { return s / this->length_; }
+ 
+-double Segment::computeLambda(Eigen::Vector2d p_local) const {
++double Segment::computeLambda(const Eigen::Vector2d& p_local) const {
+   double lambda = -1;
+   double devider = this->length_ - p_local[1] * (this->m_2_ - this->m_1_);
+   if (std::isgreater(std::abs(devider), 0.)) {
+@@ -149,8 +149,8 @@ Eigen::Vector2d Segment::computeBasePoint(double lambda) const {
+   return lambda * this->pt_2_ + (1. - lambda) * this->pt_1_;
+ }
+ 
+-Eigen::Vector2d Segment::computePseudoNormal(Eigen::Vector2d p_lambda,
+-                                             Eigen::Vector2d p) const {
++Eigen::Vector2d Segment::computePseudoNormal(const Eigen::Vector2d& p_lambda,
++                                             const Eigen::Vector2d& p) const {
+   return p - p_lambda;
+ }
+ 
+@@ -163,8 +163,8 @@ Eigen::Vector2d Segment::computePseudoTangentGlobal(double lambda) const {
+   return (lambda * this->t_2_ + (1. - lambda) * this->t_1_).normalized();
+ }
+ 
+-double Segment::computeSignedPseudoDistance(Eigen::Vector2d pseudo_normal,
+-                                            Eigen::Vector2d p_local) const {
++double Segment::computeSignedPseudoDistance(const Eigen::Vector2d& pseudo_normal,
++                                            const Eigen::Vector2d& p_local) const {
+   double pseudo_distance = pseudo_normal.norm();
+   if (std::isless(p_local[1], 0.)) {
+     pseudo_distance = -pseudo_distance;
+@@ -172,13 +172,13 @@ double Segment::computeSignedPseudoDistance(Eigen::Vector2d pseudo_normal,
+   return pseudo_distance;
+ }
+ 
+-Eigen::Vector2d Segment::rotateToLocalFrame(Eigen::Vector2d p) const {
++Eigen::Vector2d Segment::rotateToLocalFrame(const Eigen::Vector2d& p) const {
+   Eigen::Matrix2d R;
+   R << this->tangent_[0], this->tangent_[1], this->normal_[0], this->normal_[1];
+   return R * p;
+ }
+ 
+-Eigen::Vector2d Segment::rotateToGlobalFrame(Eigen::Vector2d p_local) const {
++Eigen::Vector2d Segment::rotateToGlobalFrame(const Eigen::Vector2d& p_local) const {
+   Eigen::Matrix2d R;
+   R << this->tangent_[0], this->normal_[0], this->tangent_[1], this->normal_[1];
+   return R * p_local;
+diff --git a/setup.py b/setup.py
+index a2393b3..b574457 100644
+--- a/setup.py
++++ b/setup.py
+@@ -8,7 +8,7 @@ import pathlib
+ 
+ from sysconfig import get_paths
+ 
+-from setuptools import setup, dist, find_packages, Extension
++from setuptools import setup, Extension
+ from setuptools.command.build_ext import build_ext
+ 
+ from distutils.version import LooseVersion
+@@ -88,7 +88,7 @@ class CMakeBuild(build_ext):
+             cmake_args += ['-DADD_PYTHON_BINDINGS=' + os.environ['ADD_PYTHON_BINDINGS']]
+         else:
+             cmake_args += ['-DADD_PYTHON_BINDINGS=TRUE']
+-          
++
+         print(cmake_args)
+ 
+         cfg = 'Debug' if self.debug else 'Release'
+@@ -135,6 +135,7 @@ class CMakeBuild(build_ext):
+ 
+         for file in os.listdir(lib_python_dir):
+             self.copy_file(os.path.join(lib_python_dir, file), extension_install_dir)
++            self.copy_file(os.path.join(lib_python_dir, file), os.path.join(os.getcwd(), 'commonroad_dc'))
+         try:
+             self.copy_file(os.path.join(lib_dir,'libs11n.so'), extension_install_dir)      
+         except(Exception):
+@@ -145,6 +146,12 @@ class CMakeBuild(build_ext):
+         except(Exception):
+             pass
+ 
++        # copy to commonroad_dc/
++        self.copy_file(os.path.join(lib_dir, 'libcrcc.a'), os.path.join(os.getcwd(), 'commonroad_dc'))
++        self.copy_file(os.path.join(lib_dir, 'libcrccosy.a'), os.path.join(os.getcwd(), 'commonroad_dc'))
++        self.copy_file(os.path.join(lib_dir, 'libtriangle.a'), os.path.join(os.getcwd(), 'commonroad_dc'))
++
++
+ 
+ setup(
+     name='commonroad-drivability-checker',

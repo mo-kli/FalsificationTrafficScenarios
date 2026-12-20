@@ -1,0 +1,20 @@
+name: tiv
+channels:
+  - conda-forge
+dependencies:
+  - python=3.8
+  - pip
+  - setuptools<70
+  - wheel
+  - graph-tool=2.43
+  - numpy=1.22.1
+  - scipy=1.7.3
+  - matplotlib=3.4.3
+  - boost-cpp=1.74
+  - cddlib
+  - cython=0.29
+  - cvxopt
+  - cmake<4
+  - make
+  - cxx-compiler
+  - pybind11=2.10.4
