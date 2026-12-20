@@ -8,7 +8,7 @@ The search uses reachable sets to constrain other vehicles' motions, then explor
 
 ![Scenario F. Another vehicle cuts in and the ego vehicle moves left toward a leading vehicle.](docs/scenario-f.svg)
 
-*Fig. 1. Evasive cut-in, drawn in the style of [Fig. 10 of the manuscript](https://mediatum.ub.tum.de/doc/1705525/1705525.pdf#page=79). The red ego vehicle moves left as the blue vehicle cuts in. Arrows show longitudinal constraints in metres from the [archived specification](scripts/scenario_sampling/specifications/lane_change/cutting_into_ego_lane.json). Its final interval is [−30, 10] m, whereas the figure in the paper shows [−∞, 10] m. Positions are schematic.*
+*Fig. 1. Evasive cut-in ([Fig. 10 of the manuscript](https://mediatum.ub.tum.de/doc/1705525/1705525.pdf#page=79)). The red ego vehicle moves left as the blue vehicle cuts in. Arrows show longitudinal constraints in metres from the [archived specification](scripts/scenario_sampling/specifications/lane_change/cutting_into_ego_lane.json). Its final interval is [−30, 10] m, whereas the figure in the paper shows [−∞, 10] m. Positions are schematic.*
 
 **Reproduction status.** You can recompute the archived trial statistics below. Full simulation reproduction remains unverified. The [audit](REPRODUCTION.md) documents the B/F label conflict, baseline differences and configuration gaps.
 
@@ -53,11 +53,3 @@ This runs one rollout with a 60-second alarm. OSQP compiles a solver in a tempor
 For a single full trial, explicitly add `--trial`. This enables up to 45 minutes of search. Use a separate process for each seed (0 through 17) and weight (1.2, 1.5 or 1.8). No batch starts automatically. The CLI uses the **appendix** lettering, so the Figure 10 maneuver is `tiv F`.
 
 See [the runner](scenario_generation/experiment.py), [base parameters](config_scenario_generation/scenario_sampling/tiv_experiment_config.py) and [input files](scripts/scenario_sampling/specifications).
-
-## Planner performance
-
-![The median for 13 planner calls went from 206.7 ms to 113.6 ms.](docs/planner-replay.svg)
-
-*Fig. 2. Time for 13 planner and prediction calls per replay of scenario F. Median time fell from 206.7 to 113.6 ms (1.82× speedup). [Recorded timings](benchmarks/measurements/planner-replay.json).*
-
-For one three-rollout search, setup and search took 9.58 s before and 9.47 s after this optimization. OSQP compilation accounted for about 4 s in each process. See the [runtime breakdown and parity checks](benchmarks/README.md#reactive-planner-and-runtime-breakdown) for the full comparison.
